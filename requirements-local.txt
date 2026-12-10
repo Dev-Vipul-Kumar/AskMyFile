@@ -8,3 +8,6 @@ razorpay
 whitenoise
 dj-database-url
 django-anymail[brevo]
+django-extensions
+Werkzeug
+pyOpenSSL

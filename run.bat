@@ -1,15 +1,15 @@
 @echo off
-title AskMyFile – Local Server
+title AskMyFile Local Server
 color 0A
 cd /d "%~dp0"
 
 echo.
 echo  =========================================
-echo   AskMyFile – Local Development Server
+echo  AskMyFile - Local Development Server
 echo  =========================================
 echo.
 
-:: ── Migrate ───────────────────────────────────────────────────────────────
+:: ── Step 1: Migrate ───────────────────────────────────────────────────────
 echo [1/3] Running database migrations...
 py -3.15 manage.py migrate
 if errorlevel 1 (
@@ -18,33 +18,27 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
+echo  Done.
 
-:: ── Seed plans ────────────────────────────────────────────────────────────
+:: ── Step 2: Seed plans ────────────────────────────────────────────────────
 echo.
 echo [2/3] Seeding subscription plans...
 py -3.15 manage.py seed_plans
+echo  Done.
 
-:: ── Detect IP ─────────────────────────────────────────────────────────────
+:: ── Step 3: Launch with HTTPS ─────────────────────────────────────────────
 echo.
-echo [3/3] Detecting network IP...
-for /f %%I in ('py -3.15 get_ip.py') do set LOCAL_IP=%%I
-
-:: ── Launch ────────────────────────────────────────────────────────────────
+echo [3/3] Starting server...
 echo.
 echo  =========================================
-echo.
-echo   SERVER IS RUNNING
-echo.
-echo   This PC    :  http://127.0.0.1:8000
-echo   Phone/iPad :  http://%LOCAL_IP%:8000
-echo.
-echo   Phone must be on the same WiFi as this PC.
-echo   Press Ctrl+C to stop.
-echo.
+echo  NOTE: Your browser will show a security
+echo  warning the first time. This is normal for
+echo  a local certificate. Click "Advanced" then
+echo  "Proceed" to open the site.
 echo  =========================================
 echo.
 
-py -3.15 manage.py runserver 0.0.0.0:8000
+py -3.15 manage.py runserver_plus 0.0.0.0:8000 --cert-file cert.crt
 
 echo.
 echo  Server stopped.

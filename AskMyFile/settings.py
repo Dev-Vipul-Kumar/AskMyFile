@@ -37,7 +37,8 @@ INSTALLED_APPS = [
     "billing",
     "core",
     "admin_panel",
-    "anymail",   # transactional email via Brevo API (works on Render)
+    "anymail",          # transactional email via Brevo API (works on Render)
+    "django_extensions",# only used locally for runserver_plus (HTTPS)
 ]
 
 # ── Middleware ────────────────────────────────────────────────────────────────
