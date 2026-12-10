@@ -1,0 +1,10 @@
+Django
+pillow
+python-dotenv
+asgiref
+sqlparse
+tzdata
+razorpay
+whitenoise
+dj-database-url
+django-anymail[brevo]
