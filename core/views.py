@@ -51,9 +51,7 @@ def home(request):
         from django.shortcuts import redirect
         from django.contrib import messages
         messages.warning(request, "Please complete account verification to access your home page.")
-        if not user.email_verified:
-            return redirect("accounts:resend_email_verification")
-        return redirect("accounts:verify_phone")
+        return redirect("accounts:resend_email_verification")
 
     recent_shares = (
         Share.objects

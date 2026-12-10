@@ -3,14 +3,14 @@
 {% block content %}
 <section style="padding:1rem 1.25rem;">
   <div class="flex-between mb-1" style="flex-wrap:wrap;gap:0.5rem;">
-    <h1 style="font-size:1.3rem;">My Shares</h1>
+    <h1 style="font-size:1.3rem;color:var(--text);">My Shares</h1>
     <a href="{% url 'core:home' %}" class="btn btn-primary btn-sm">+ New Share</a>
   </div>
 
   {% if shares %}
   <div class="share-list">
     {% for share in shares %}
-    <div class="share-item glass-card fade-in" style="padding:0.6rem 0.85rem;">
+    <div class="share-item glass-card fade-in" style="padding:0.6rem 0.85rem;animation-delay:{{ forloop.counter0 }}0ms;">
       <div class="share-item-meta">
         <div class="flex gap-1" style="align-items:center;flex-wrap:wrap;margin-bottom:0.15rem;">
           <span class="status-badge status-{{ share.status }}">{{ share.status|title }}</span>
@@ -41,8 +41,8 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="glass-card" style="text-align:center;padding:2rem;">
-    <div style="font-size:2.5rem;margin-bottom:0.5rem;">📭</div>
+  <div class="glass-card" style="text-align:center;padding:3rem;">
+    <div style="font-size:2.5rem;margin-bottom:0.75rem;">📭</div>
     <p style="color:var(--text-muted);">No shares yet.</p>
     <a href="{% url 'core:home' %}" class="btn btn-primary" style="margin-top:0.75rem;">Create your first share</a>
   </div>

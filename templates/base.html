@@ -3,107 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0a0a" />
   <meta name="description" content="{% block meta_description %}AskMyFile – Share files securely with OTP-based access. No passwords, no accounts needed to receive.{% endblock %}" />
   <meta name="referrer" content="same-origin" />
   <title>{% block title %}AskMyFile – Secure File Sharing{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/main.css' %}" />
-  <style>
-    /* ── Toast notifications ── */
-    #toast-container {
-      position: fixed;
-      top: 66px;
-      right: 1rem;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      max-width: 360px;
-      width: calc(100% - 2rem);
-      pointer-events: none;
-    }
-    .toast {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.5rem;
-      padding: 0.65rem 0.85rem;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-family: var(--font);
-      border: 1px solid transparent;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-      pointer-events: all;
-      animation: toast-in 0.3s ease both;
-      transition: opacity 0.3s ease, transform 0.3s ease, max-height 0.3s ease,
-                  padding 0.3s ease, margin 0.3s ease;
-      overflow: hidden;
-      background: var(--surface);
-    }
-    @keyframes toast-in {
-      from { opacity: 0; transform: translateX(40px) scale(0.95); }
-      to   { opacity: 1; transform: translateX(0)    scale(1); }
-    }
-    .toast.toast-out {
-      opacity: 0;
-      transform: translateX(40px) scale(0.95);
-      max-height: 0 !important;
-      padding-top: 0 !important;
-      padding-bottom: 0 !important;
-    }
-
-    /* colour variants */
-    .toast-success  { background: var(--badge-bg); color: var(--secondary); border-color: rgba(71,117,101,0.2); }
-    .toast-error    { background: rgba(201,72,59,0.06); color: var(--accent); border-color: rgba(201,72,59,0.2); }
-    .toast-warning  { background: rgba(232,95,77,0.06); color: var(--orange); border-color: rgba(232,95,77,0.2); }
-    .toast-info,
-    .toast-         { background: var(--badge-bg); color: var(--secondary); border-color: rgba(71,117,101,0.2); }
-    /* Django sometimes tags messages as just 'info' or 'debug' */
-    .toast-debug    { background: rgba(71,117,101,0.06); color: var(--secondary); border-color: rgba(71,117,101,0.2); }
-
-    .toast-icon { font-size: 0.95rem; flex-shrink: 0; margin-top: 1px; }
-    .toast-text { flex: 1; line-height: 1.5; }
-
-    /* progress drain bar at the bottom of each toast */
-    .toast::after {
-      content: '';
-      position: absolute;
-      bottom: 0; left: 0;
-      height: 2px;
-      border-radius: 0 0 8px 8px;
-      background: currentColor;
-      opacity: 0.3;
-      width: 100%;
-      animation: toast-drain 3.5s linear forwards;
-    }
-    .toast { position: relative; }
-
-    @keyframes toast-drain {
-      from { width: 100%; }
-      to   { width: 0%; }
-    }
-
-    .toast-close {
-      background: none;
-      border: none;
-      color: currentColor;
-      opacity: 0.5;
-      font-size: 1rem;
-      cursor: pointer;
-      padding: 0;
-      line-height: 1;
-      flex-shrink: 0;
-      transition: opacity 0.2s;
-      margin-top: 1px;
-    }
-    .toast-close:hover { opacity: 1; }
-
-    @media (max-width: 479px) {
-      #toast-container { right: 0.5rem; max-width: calc(100% - 1rem); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .toast         { animation: none; }
-      .toast::after  { animation: none; width: 0; }
-    }
-  </style>
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -210,8 +114,8 @@
 
   /* ── Toast auto-dismiss ── */
   (function () {
-    const AUTO_MS  = 3500;   // start fade-out after 3.5 s
-    const FADE_MS  = 300;    // CSS transition duration
+    const AUTO_MS  = 3500;
+    const FADE_MS  = 300;
 
     function dismissToast(toast) {
       if (toast._dismissed) return;
@@ -221,11 +125,9 @@
     }
 
     document.querySelectorAll('.toast').forEach((toast, i) => {
-      // Stagger: each toast waits a little longer so they don't vanish simultaneously
       const delay = AUTO_MS + i * 300;
       const timer = setTimeout(() => dismissToast(toast), delay);
 
-      // Manual close button
       const btn = toast.querySelector('.toast-close');
       if (btn) {
         btn.addEventListener('click', () => {
@@ -234,14 +136,10 @@
         });
       }
 
-      // Pause the drain bar + timer on hover
       toast.addEventListener('mouseenter', () => {
-        toast.style.animationPlayState = 'paused';    // pauses ::after drain
         clearTimeout(timer);
       });
       toast.addEventListener('mouseleave', () => {
-        toast.style.animationPlayState = 'running';
-        // Resume with remaining time approximation (just restart from current)
         const newTimer = setTimeout(() => dismissToast(toast), AUTO_MS);
         toast._resumeTimer = newTimer;
       });
@@ -254,13 +152,13 @@
       entries.forEach((e, i) => {
         if (e.isIntersecting) {
           const delay = parseInt(e.target.dataset.delay || 0);
-          setTimeout(() => e.target.classList.add('in-view'), delay * 60);
+          setTimeout(() => e.target.classList.add('in-view'), delay * 80);
           io.unobserve(e.target);
         }
       });
     }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
     document.querySelectorAll('[data-animate]').forEach((el, i) => {
-      el.dataset.delay = i % 6;  // max 6 stagger levels
+      el.dataset.delay = i % 6;
       io.observe(el);
     });
   } else {
@@ -288,7 +186,7 @@
 <script>
   /* ── Global Loader API ── */
   (function () {
-    const overlay  = document.getElementById('globalLoaderOverlay');
+    const overlay = document.getElementById('globalLoaderOverlay');
 
     window.AskMyLoader = {
       show: function () {
@@ -305,19 +203,33 @@
       }
     };
 
-    /* Auto-show loader on form submissions (login, register, payment, etc.)
-       Excludes logout forms, search inputs, and forms with data-no-loader. */
+    /* Auto-show loader on form submissions */
     document.addEventListener('submit', function (e) {
       const form = e.target;
       if (!form || form.hasAttribute('data-no-loader')) return;
-      // Skip tiny inline forms (logout, nav actions)
       const btn = form.querySelector('button[type="submit"]');
       if (btn && (btn.classList.contains('btn-sm') || btn.classList.contains('toast-close'))) return;
-      // Skip forms handled by JS (uploader/decryptor have their own loader calls)
       if (form.closest('#uploadArea') || form.closest('#decryptArea')) return;
       AskMyLoader.show();
     });
   })();
+</script>
+
+<script>
+  /* ── Ripple effect on buttons ── */
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.btn');
+    if (!btn || btn.disabled) return;
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2;
+    const x = e.clientX - rect.left - size / 2;
+    const y = e.clientY - rect.top  - size / 2;
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple-wave';
+    ripple.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px;`;
+    btn.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 700);
+  });
 </script>
 
 <script src="{% static 'js/particles.js' %}"></script>

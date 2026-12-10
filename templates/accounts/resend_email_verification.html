@@ -2,12 +2,11 @@
 {% block title %}Verify Your Email – AskMyFile{% endblock %}
 {% block content %}
 <div class="auth-page">
-  <div class="auth-card glass-card fade-in" style="text-align:center;">
+  <div class="auth-card glass-card card-glow fade-in" style="text-align:center;">
 
     {% if sent %}
-      <!-- Success state -->
-      <div style="font-size:2.5rem;margin-bottom:1rem;">✅</div>
-      <h1 style="font-size:1.5rem;">Email Sent!</h1>
+      <div style="font-size:2.5rem;margin-bottom:1rem;filter:drop-shadow(0 0 12px rgba(0,255,136,0.4));">✅</div>
+      <h1 style="font-size:1.5rem;color:var(--text);">Email Sent!</h1>
       <p style="color:var(--text-muted);margin-top:0.5rem;">
         A verification link has been sent to
         <strong style="color:var(--accent);">{{ user_obj.email }}</strong>.
@@ -18,9 +17,8 @@
       </a>
 
     {% elif email_error %}
-      <!-- Email send failed — show the real error -->
       <div style="font-size:2.5rem;margin-bottom:1rem;">⚠️</div>
-      <h1 style="font-size:1.5rem;">Email Could Not Be Sent</h1>
+      <h1 style="font-size:1.5rem;color:var(--orange);">Email Could Not Be Sent</h1>
       <p style="color:var(--text-muted);margin-top:0.5rem;">
         We tried to send a verification email to
         <strong style="color:var(--accent);">{{ user_obj.email }}</strong>
@@ -36,9 +34,8 @@
       <a href="{% url 'accounts:login' %}" class="btn btn-ghost btn-full" style="margin-top:0.5rem;">Back to Sign In</a>
 
     {% elif show_email_field %}
-      <!-- Session expired — ask for email -->
-      <div style="font-size:2.5rem;margin-bottom:1rem;">📧</div>
-      <h1 style="font-size:1.5rem;">Resend Verification Email</h1>
+      <div style="font-size:2.5rem;margin-bottom:1rem;filter:drop-shadow(0 0 12px rgba(0,136,255,0.4));">📧</div>
+      <h1 style="font-size:1.5rem;color:var(--text);">Resend Verification Email</h1>
       <p style="color:var(--text-muted);margin-top:0.4rem;margin-bottom:1.5rem;">
         Your session expired. Enter your registered email address to resend the verification link.
       </p>
@@ -65,9 +62,8 @@
       <a href="{% url 'accounts:login' %}" class="btn btn-ghost btn-full">Back to Sign In</a>
 
     {% else %}
-      <!-- Normal state — user found from session -->
-      <div style="font-size:2.5rem;margin-bottom:1rem;">📧</div>
-      <h1 style="font-size:1.5rem;">Verify Your Email</h1>
+      <div style="font-size:2.5rem;margin-bottom:1rem;filter:drop-shadow(0 0 12px rgba(0,136,255,0.4));">📧</div>
+      <h1 style="font-size:1.5rem;color:var(--text);">Verify Your Email</h1>
       <p style="color:var(--text-muted);margin-top:0.4rem;">
         We sent a verification link to
         <strong style="color:var(--accent);">{{ user_obj.email }}</strong>.

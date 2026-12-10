@@ -7,9 +7,9 @@
   <div class="container">
 
     <!-- Header -->
-    <div style="text-align:center;margin-bottom:1.5rem;">
+    <div style="text-align:center;margin-bottom:1.75rem;" class="fade-in">
       <span class="neon-badge" style="margin-bottom:1rem;display:inline-block;">💎 Subscription Plans</span>
-      <h1>Upgrade your sharing</h1>
+      <h1 class="gradient-text">Upgrade your sharing</h1>
       <p class="lead" style="margin-top:0.75rem;">
         More daily shares. Longer link expiry. Same zero-knowledge security.
       </p>
@@ -17,7 +17,7 @@
 
     <!-- Current plan notice -->
     {% if user_subscription %}
-    <div class="alert alert-info" style="max-width:640px;margin:0 auto 2rem;text-align:center;">
+    <div class="alert alert-success" style="max-width:640px;margin:0 auto 2rem;text-align:center;">
       ✅ You're on <strong>{{ user_subscription.plan.name }}</strong>
       ({{ user_subscription.plan.daily_share_limit }} shares/day).
       {% if user_subscription.period_end %}
@@ -29,7 +29,7 @@
     <!-- Plan cards -->
     <div class="plans-grid" style="max-width:980px;margin:0 auto;">
       {% for plan in plans %}
-      <div class="plan-card glass-card {% if plan.slug == 'plus' %}featured{% endif %} fade-in"
+      <div class="plan-card glass-card card-glow {% if plan.slug == 'plus' %}featured{% endif %} fade-in"
            style="animation-delay:{{ forloop.counter0 }}00ms;">
 
         {% if plan.slug == 'plus' %}
@@ -38,7 +38,7 @@
 
         <div class="plan-name gradient-text">{{ plan.name }}</div>
 
-        <div class="plan-price">
+        <div class="plan-price" style="color:var(--text);">
           {% if plan.is_free %}
             Free
           {% else %}
@@ -49,10 +49,9 @@
         <div class="plan-limit">{{ plan.daily_share_limit }} shares / day</div>
         <p style="font-size:0.82rem;color:var(--text-dim);margin:0.5rem 0 1rem;">{{ plan.description }}</p>
 
-        <!-- CTA -->
         {% if plan.is_free %}
           {% if user.is_authenticated %}
-            <button class="btn btn-ghost btn-full" style="cursor:default;opacity:0.6;margin-top:auto;" disabled>
+            <button class="btn btn-ghost btn-full" style="cursor:default;opacity:0.5;margin-top:auto;" disabled>
               Current Free Plan
             </button>
           {% else %}
@@ -69,7 +68,7 @@
             </a>
 
           {% elif user_subscription and user_subscription.plan.slug == plan.slug %}
-            <button class="btn btn-ghost btn-full" style="cursor:default;opacity:0.6;margin-top:auto;" disabled>
+            <button class="btn btn-ghost btn-full" style="cursor:default;opacity:0.5;margin-top:auto;" disabled>
               ✅ Current Plan
             </button>
 
@@ -95,8 +94,8 @@
     </p>
 
     <!-- Loading overlay during checkout -->
-    <div id="payLoading" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);
-         backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;
+    <div id="payLoading" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);
+         backdrop-filter:blur(16px);z-index:9999;align-items:center;justify-content:center;
          flex-direction:column;gap:1rem;">
       <div class="spin-ring" style="width:40px;height:40px;border-width:4px;"></div>
       <p style="color:var(--text);font-size:0.95rem;" id="payLoadingMsg">Preparing checkout…</p>
@@ -104,16 +103,15 @@
 
     <!-- Error toast -->
     <div id="payError" style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;
-         background:rgba(255,71,87,0.15);border:1px solid rgba(255,71,87,0.4);
+         background:rgba(255,68,68,0.1);border:1px solid rgba(255,68,68,0.3);
          color:var(--red);padding:0.85rem 1.25rem;border-radius:10px;
-         font-size:0.88rem;z-index:9999;max-width:380px;backdrop-filter:blur(12px);">
+         font-size:0.88rem;z-index:9999;max-width:380px;backdrop-filter:blur(16px);">
       <span id="payErrorMsg"></span>
     </div>
 
   </div>
 </section>
 
-<!-- Razorpay checkout JS (loaded from their CDN) -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <script>
@@ -143,11 +141,9 @@
       const planId   = btn.dataset.planId;
       const planName = btn.dataset.planName;
 
-      // Disable all pay buttons to prevent double-click
       document.querySelectorAll(".pay-btn").forEach(b => b.disabled = true);
       showLoading("Creating your order…");
 
-      // ── Step 1: Create Razorpay order server-side ──
       let orderData;
       try {
         const res = await fetch("/billing/create-order/", {
@@ -172,25 +168,18 @@
 
       hideLoading();
 
-      // ── Step 2: Open Razorpay checkout modal ──
       const options = {
         key:         RAZORPAY_KEY,
         amount:      orderData.amount,
         currency:    orderData.currency,
         name:        "AskMyFile",
         description: `${planName} — Monthly Subscription`,
-        image:       "",   // add your logo URL here if you have one
+        image:       "",
         order_id:    orderData.order_id,
-        prefill: {
-          name:  USER_NAME,
-          email: USER_EMAIL,
-        },
-        theme: {
-          color: "#C9483B",
-        },
+        prefill: { name: USER_NAME, email: USER_EMAIL },
+        theme: { color: "#00ff88" },
         modal: {
           ondismiss: function() {
-            // User closed the Razorpay modal without paying — cancel the pending subscription
             fetch("/billing/cancel-pending/", {
               method: "POST",
               headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrf() },
@@ -199,8 +188,6 @@
             document.querySelectorAll(".pay-btn").forEach(b => b.disabled = false);
           },
         },
-
-        // ── Step 3: Verify payment on success ──
         handler: async function(response) {
           showLoading("Verifying payment…");
           try {
@@ -233,7 +220,6 @@
       const rzp = new Razorpay(options);
       rzp.on("payment.failed", function(resp) {
         hideLoading();
-        // Cancel the pending subscription on failure
         fetch("/billing/cancel-pending/", {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrf() },
