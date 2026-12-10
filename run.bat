@@ -1,6 +1,7 @@
 @echo off
 title AskMyFile – Local Server
 color 0A
+cd /d "%~dp0"
 
 echo.
 echo  =========================================
@@ -8,79 +9,148 @@ echo   AskMyFile – Local Development Server
 echo  =========================================
 echo.
 
-:: ── Step 1: Go to project folder ──────────────────────────────────────────
-cd /d "%~dp0"
+:: ── Find Python ───────────────────────────────────────────────────────────
+echo [1/6] Looking for Python...
+set PYTHON=
 
-:: ── Step 2: Create virtual environment if it doesn't exist ────────────────
+:: Try py launcher first (most reliable on Windows)
+py --version >nul 2>&1
+if not errorlevel 1 (
+    set PYTHON=py
+    goto :python_found
+)
+
+:: Try python in PATH
+python --version >nul 2>&1
+if not errorlevel 1 (
+    set PYTHON=python
+    goto :python_found
+)
+
+:: Try known install locations (no quotes in set, quotes only when calling)
+if exist "%LOCALAPPDATA%\Programs\Python\Python315\python.exe" (
+    set PYTHON=%LOCALAPPDATA%\Programs\Python\Python315\python.exe
+    goto :python_found
+)
+if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" (
+    set PYTHON=%LOCALAPPDATA%\Programs\Python\Python312\python.exe
+    goto :python_found
+)
+if exist "%LOCALAPPDATA%\Programs\Python\Python311\python.exe" (
+    set PYTHON=%LOCALAPPDATA%\Programs\Python\Python311\python.exe
+    goto :python_found
+)
+if exist "%LOCALAPPDATA%\Programs\Python\Python310\python.exe" (
+    set PYTHON=%LOCALAPPDATA%\Programs\Python\Python310\python.exe
+    goto :python_found
+)
+if exist "C:\Python312\python.exe" (
+    set PYTHON=C:\Python312\python.exe
+    goto :python_found
+)
+if exist "C:\Python311\python.exe" (
+    set PYTHON=C:\Python311\python.exe
+    goto :python_found
+)
+
+echo.
+echo  ERROR: Python was not found on this computer.
+echo  Download and install it from: https://python.org/downloads
+echo  Make sure to check "Add Python to PATH" during installation.
+echo.
+pause
+exit /b 1
+
+:python_found
+echo        Found: %PYTHON%
+"%PYTHON%" --version
+
+:: ── Create virtual environment ────────────────────────────────────────────
+echo.
+echo [2/6] Setting up virtual environment...
 if not exist "venv\Scripts\activate.bat" (
-    echo [1/5] Creating virtual environment...
-    python -m venv venv
+    "%PYTHON%" -m venv venv
     if errorlevel 1 (
         echo.
-        echo  ERROR: Python not found. Install Python from https://python.org
+        echo  ERROR: Failed to create virtual environment.
         pause
         exit /b 1
     )
-    echo       Done.
+    echo        Created.
 ) else (
-    echo [1/5] Virtual environment already exists. Skipping.
+    echo        Already exists, skipping.
 )
 
-:: ── Step 3: Activate virtual environment ──────────────────────────────────
-echo [2/5] Activating virtual environment...
+:: ── Activate virtual environment ──────────────────────────────────────────
 call venv\Scripts\activate.bat
+if errorlevel 1 (
+    echo.
+    echo  ERROR: Failed to activate virtual environment.
+    pause
+    exit /b 1
+)
 
-:: ── Step 4: Install / update dependencies ─────────────────────────────────
-echo [3/5] Installing dependencies...
-pip install -r requirements.txt --quiet
+:: ── Install dependencies ──────────────────────────────────────────────────
+echo.
+echo [3/6] Installing dependencies (this may take a minute the first time)...
+pip install -r requirements.txt --quiet --disable-pip-version-check
 if errorlevel 1 (
     echo.
     echo  ERROR: Failed to install dependencies.
+    echo  Try running this manually: pip install -r requirements.txt
     pause
     exit /b 1
 )
-echo       Done.
+echo        Done.
 
-:: ── Step 5: Apply database migrations ─────────────────────────────────────
-echo [4/5] Applying database migrations...
-python manage.py migrate --run-syncdb
+:: ── Run migrations ────────────────────────────────────────────────────────
+echo.
+echo [4/6] Running database migrations...
+python manage.py migrate
 if errorlevel 1 (
     echo.
-    echo  ERROR: Migration failed.
+    echo  ERROR: Database migration failed.
     pause
     exit /b 1
 )
-echo       Done.
 
-:: ── Step 6: Seed subscription plans (safe to run multiple times) ──────────
-python manage.py seed_plans >nul 2>&1
+:: ── Seed plans ────────────────────────────────────────────────────────────
+echo.
+echo [5/6] Seeding subscription plans...
+python manage.py seed_plans
+echo        Done.
 
-:: ── Step 7: Detect local IP address ───────────────────────────────────────
-echo [5/5] Detecting your local IP address...
-for /f "tokens=2 delims=:" %%A in ('ipconfig ^| findstr /R /C:"IPv4 Address"') do (
-    set LOCAL_IP=%%A
-    goto :found_ip
+:: ── Detect local IP ───────────────────────────────────────────────────────
+echo.
+echo [6/6] Detecting your network IP...
+set LOCAL_IP=your-pc-ip
+for /f "tokens=2 delims=:" %%A in ('ipconfig ^| findstr /C:"IPv4 Address"') do (
+    set RAW=%%A
+    goto :ip_done
 )
-:found_ip
-:: Trim leading space from IP
-set LOCAL_IP=%LOCAL_IP: =%
+:ip_done
+:: Strip leading space
+for /f "tokens=* delims= " %%B in ("%RAW%") do set LOCAL_IP=%%B
 
-:: ── Step 8: Start the server ───────────────────────────────────────────────
+:: ── Start server ──────────────────────────────────────────────────────────
 echo.
 echo  =========================================
-echo   Server is starting...
 echo.
-echo   On this PC   : http://127.0.0.1:8000
-echo   On your phone: http://%LOCAL_IP%:8000
+echo   SERVER IS RUNNING
 echo.
-echo   Make sure your phone is on the same WiFi.
-echo   Press Ctrl+C to stop the server.
+echo   Open on this PC    :  http://127.0.0.1:8000
+echo   Open on your phone :  http://%LOCAL_IP%:8000
+echo.
+echo   Your phone must be on the same WiFi as this PC.
+echo   Press Ctrl+C in this window to stop the server.
+echo.
 echo  =========================================
 echo.
 
 python manage.py runserver 0.0.0.0:8000
 
-:: ── If server stops ────────────────────────────────────────────────────────
+:: ── After server stops ────────────────────────────────────────────────────
 echo.
-echo  Server stopped.
+echo  Server has stopped.
+echo.
 pause
