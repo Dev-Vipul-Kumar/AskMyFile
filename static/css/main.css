@@ -160,28 +160,34 @@ p  { color: var(--text-muted); }
   overflow: hidden;
 }
 .glass-card:hover, .card:hover {
-  border-color: rgba(255,255,255,0.15);
-  box-shadow: var(--shadow), 0 0 0 1px rgba(0,255,136,0.05);
-  transform: translateY(-1px);
+  border-color: rgba(255,255,255,0.12);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  transform: translateY(-2px);
 }
 
-/* Animated glowing border on hover */
+/* Subtle glowing border on hover — border only, no background fill */
 .card-glow {
   position: relative;
+  overflow: visible;
 }
 .card-glow::before {
   content: '';
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  background: linear-gradient(135deg, var(--accent), var(--secondary), var(--accent));
-  background-size: 200% 200%;
-  animation: border-rotate 3s linear infinite;
+  background: transparent;
+  border: 1px solid transparent;
+  background-clip: padding-box;
   z-index: -1;
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
 }
-.card-glow:hover::before { opacity: 1; }
+.card-glow:hover {
+  border-color: rgba(0,255,136,0.25);
+  box-shadow: 0 0 20px rgba(0,255,136,0.06), 0 4px 24px rgba(0,0,0,0.5);
+}
+.card-glow:hover::before { opacity: 0; }
 
 @keyframes border-rotate {
   0%   { background-position: 0% 50%; }
@@ -828,29 +834,21 @@ select.form-input option { background: var(--surface2); color: var(--text); }
   transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
   position: relative; overflow: hidden;
 }
-.feature-card::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: linear-gradient(135deg, rgba(0,255,136,0.03), transparent 60%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
+.feature-card::before { display: none; }
 .feature-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 20px rgba(0,255,136,0.08);
-  border-color: rgba(0,255,136,0.15);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  border-color: rgba(255,255,255,0.12);
 }
-.feature-card:hover::before { opacity: 1; }
 .feature-icon {
   width: 44px; height: 44px; border-radius: var(--radius-sm);
   display: grid; place-items: center; font-size: 1.25rem; margin-bottom: 0.6rem;
-  background: rgba(0,255,136,0.08);
-  border: 1px solid rgba(0,255,136,0.15);
-  transition: transform var(--transition), box-shadow var(--transition);
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  transition: transform var(--transition);
 }
 .feature-card:hover .feature-icon {
-  transform: scale(1.1);
-  box-shadow: 0 0 15px rgba(0,255,136,0.2);
+  transform: scale(1.08);
 }
 .feature-icon.violet {
   background: rgba(0,136,255,0.08);
