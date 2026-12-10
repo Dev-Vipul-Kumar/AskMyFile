@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 GUEST_COOKIE_NAME    = "askmyfile_gid"
 GUEST_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
-LARGE_UPLOAD_CHUNK_SIZE = 32 * 1024 * 1024
+LARGE_UPLOAD_CHUNK_SIZE = 16 * 1024 * 1024   # 16 MB — smaller chunks mean more parallelism and faster progress updates
 LARGE_UPLOAD_TICKET_SALT = "shares.large_upload"
 
 
@@ -201,7 +201,7 @@ def large_upload_start(request):
         ciphertext_size = int(request.POST.get("ciphertext_size", ""))
     except (TypeError, ValueError):
         return JsonResponse({"ok": False, "error": "invalid_upload_size"}, status=400)
-    if ciphertext_size <= LARGE_UPLOAD_CHUNK_SIZE or ciphertext_size > (2 ** 63 - 1):
+    if ciphertext_size <= 0 or ciphertext_size > (2 ** 63 - 1):
         return JsonResponse({"ok": False, "error": "upload_not_large"}, status=400)
 
     share_type = request.POST.get("share_type", "file").strip()
@@ -282,7 +282,7 @@ def large_upload_chunk(request):
     if not chunk_path.parent.is_dir():
         return JsonResponse({"ok": False, "error": "upload_expired"}, status=400)
     with chunk_path.open("wb") as target:
-        for data in chunk.chunks():
+        for data in chunk.chunks(chunk_size=8 * 1024 * 1024):
             target.write(data)
     return JsonResponse({"ok": True, "chunk_index": index})
 
@@ -318,7 +318,7 @@ def large_upload_complete(request):
                 if not chunk_path.is_file():
                     return JsonResponse({"ok": False, "error": "missing_chunk"}, status=400)
                 with chunk_path.open("rb") as chunk:
-                    shutil.copyfileobj(chunk, payload, length=4 * 1024 * 1024)
+                    shutil.copyfileobj(chunk, payload, length=8 * 1024 * 1024)
                 chunk_path.unlink()
         if payload_path.stat().st_size != ticket["ciphertext_size"]:
             return JsonResponse({"ok": False, "error": "invalid_upload_size"}, status=400)
@@ -443,7 +443,7 @@ def share_download(request, share_id: int):
     del request.session[f"otp_verified_{share_id}"]
     request.session.modified = True
 
-    def file_iterator(storage_key, chunk_size=4 * 1024 * 1024):
+    def file_iterator(storage_key, chunk_size=8 * 1024 * 1024):
         try:
             with _private_storage.open(storage_key, "rb") as f:
                 while True:
@@ -460,6 +460,7 @@ def share_download(request, share_id: int):
     )
     response["Content-Disposition"] = 'attachment; filename="encrypted_payload.bin"'
     response["Content-Length"]      = share.ciphertext_size
+    response["Cache-Control"]       = "private, no-store"
     response["Referrer-Policy"]     = "no-referrer"
     response["X-Content-Type-Options"] = "nosniff"
     return response

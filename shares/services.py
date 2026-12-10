@@ -44,22 +44,25 @@ def get_quota_remaining(user=None, guest_identity=None) -> int:
 
 def deliver_otp(share: Share, raw_otp: str, channel: str, user=None) -> None:
     if channel == ShareOTPDelivery.CHANNEL_EMAIL and user and user.email:
-        try:
-            send_mail(
-                subject="Your AskMyFile access code",
-                message=(
-                    f"Hello,\n\n"
-                    f"Your 6-digit code to access the shared content is:\n\n"
-                    f"    {raw_otp}\n\n"
-                    f"Enter this code at: {settings.SITE_URL}/shares/access/\n\n"
-                    f"— AskMyFile"
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                fail_silently=True,
-            )
-        except Exception as exc:
-            logger.error("OTP email FAILED for share #%s to %s: %s", share.pk, user.email, exc)
+        import threading
+        def _send():
+            try:
+                send_mail(
+                    subject="Your AskMyFile access code",
+                    message=(
+                        f"Hello,\n\n"
+                        f"Your 6-digit code to access the shared content is:\n\n"
+                        f"    {raw_otp}\n\n"
+                        f"Enter this code at: {settings.SITE_URL}/shares/access/\n\n"
+                        f"— AskMyFile"
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                    fail_silently=True,
+                )
+            except Exception as exc:
+                logger.error("OTP email FAILED for share #%s to %s: %s", share.pk, user.email, exc)
+        threading.Thread(target=_send, daemon=True).start()
     elif channel == ShareOTPDelivery.CHANNEL_SMS:
         logger.info("[SMS] OTP for share #%s: %s", share.pk, raw_otp)
 

@@ -44,7 +44,7 @@ class LargeUploadTests(TestCase):
         self.assertEqual(start.status_code, 200)
         ticket = start.json()["ticket"]
 
-        for index, content in enumerate((b"abcd", b"efgh", b"ij")):
+        for index, content in ((2, b"ij"), (0, b"abcd"), (1, b"efgh")):
             response = self.client.post(reverse("shares:large_upload_chunk"), {
                 "ticket": ticket,
                 "chunk_index": str(index),

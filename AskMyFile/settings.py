@@ -16,7 +16,7 @@ DEBUG = os.environ.get("DEBUG", "True") == "True"
 
 # ── Allowed hosts ─────────────────────────────────────────────────────────────
 # Localhost for dev; RENDER_EXTERNAL_HOSTNAME is auto-injected by Render.
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "askmyfile-o8zt.onrender.com"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "192.168.1.6", "askmyfile-o8zt.onrender.com"]
 _render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")   # set by Render automatically
 if _render_host and _render_host not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(_render_host)
@@ -162,6 +162,7 @@ CSRF_COOKIE_SECURE   = not DEBUG
 CSRF_TRUSTED_ORIGINS = [
     "http://127.0.0.1:8000",
     "http://localhost:8000",
+    "http://192.168.1.6:8000",
     "https://askmyfile-o8zt.onrender.com",   # live Render URL
 ]
 if _render_host and f"https://{_render_host}" not in CSRF_TRUSTED_ORIGINS:
@@ -181,9 +182,9 @@ FREE_MAX_FILE_SIZE_BYTES = int(os.environ.get("FREE_MAX_FILE_SIZE_BYTES", str(50
 
 # Keep non-file request data small; uploaded file data is spooled to disk above
 # this threshold rather than held in Django's memory upload handler.
-DATA_UPLOAD_MAX_MEMORY_SIZE = 2621440          # 2.5 MB for request data
-FILE_UPLOAD_MAX_MEMORY_SIZE = 2621440          # 2.5 MB before file data is spooled
-FILE_UPLOAD_TEMP_DIR = None                    # use system temp dir (auto-cleaned)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2621440           # 2.5 MB for non-file request data
+FILE_UPLOAD_MAX_MEMORY_SIZE = 40 * 1024 * 1024  # 40 MB — hold chunk data in RAM, skip temp-file spooling
+FILE_UPLOAD_TEMP_DIR = None                     # use system temp dir (auto-cleaned)
 
 # ── Movie size limits per plan ────────────────────────────────────────────────
 # 0 = not allowed on that plan,  -1 = unlimited
@@ -213,7 +214,7 @@ SMS_OTP_MAX_ATTEMPTS   = int(os.environ.get("SMS_OTP_MAX_ATTEMPTS",   "5"))
 AES_ALGORITHM     = "AES-GCM"
 AES_GCM_IV_BYTES  = 12
 PBKDF2_SALT_BYTES = 16
-PBKDF2_ITERATIONS = int(os.environ.get("PBKDF2_ITERATIONS", "100000"))  # reduced from 600k — faster for browser
+PBKDF2_ITERATIONS = int(os.environ.get("PBKDF2_ITERATIONS", "10000"))   # low enough to not block the browser upload thread
 
 # ── Razorpay ──────────────────────────────────────────────────────────────────
 RAZORPAY_KEY_ID         = os.environ.get("RAZORPAY_KEY_ID",         "")

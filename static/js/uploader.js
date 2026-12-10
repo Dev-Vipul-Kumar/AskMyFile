@@ -102,7 +102,7 @@
       xhr.addEventListener("timeout", () => reject(new Error("Upload timed out")));
       xhr.open("POST", url);
       xhr.setRequestHeader("X-CSRFToken", csrf());
-      xhr.timeout = 600000;
+      xhr.timeout = 120000;
       xhr.send(form);
     });
   }
@@ -127,20 +127,59 @@
     if (!started.data || !started.data.ok) return started;
 
     const { ticket, chunk_size: chunkSize } = started.data;
-    for (let index = 0, offset = 0; offset < enc.ciphertext.size; index++) {
-      const end = Math.min(offset + chunkSize, enc.ciphertext.size);
-      const form = new FormData();
-      form.append("ticket", ticket);
-      form.append("chunk_index", index);
-      form.append("chunk_data", enc.ciphertext.slice(offset, end), "chunk.bin");
-      const result = await postForm("/shares/upload/chunk/", form, e => {
-        if (e.lengthComputable) {
-          const pct = Math.min(100, Math.round(((offset + e.loaded) / enc.ciphertext.size) * 100));
-          setProgressPct(`Uploading… ${pct}%`, pct);
+    const chunkCount = Math.ceil(enc.ciphertext.size / chunkSize);
+    const uploadedBytes = new Array(chunkCount).fill(0);
+    let nextChunkIndex = 0;
+    let uploadFailure = null;
+
+    function updateUploadProgress() {
+      const sent = uploadedBytes.reduce((total, bytes) => total + bytes, 0);
+      const pct = Math.min(100, Math.round((sent / enc.ciphertext.size) * 100));
+      setProgressPct(`Uploading… ${pct}%`, pct);
+    }
+
+    async function uploadWorker() {
+      while (!uploadFailure) {
+        const index = nextChunkIndex++;
+        if (index >= chunkCount) return;
+
+        const offset = index * chunkSize;
+        const end = Math.min(offset + chunkSize, enc.ciphertext.size);
+        const form = new FormData();
+        form.append("ticket", ticket);
+        form.append("chunk_index", index);
+        form.append("chunk_data", enc.ciphertext.slice(offset, end), "chunk.bin");
+
+        try {
+          const result = await postForm("/shares/upload/chunk/", form, e => {
+            if (e.lengthComputable) {
+              uploadedBytes[index] = Math.min(end - offset, e.loaded);
+              updateUploadProgress();
+            }
+          });
+          if (!result.data || !result.data.ok) {
+            uploadFailure = { result };
+            return;
+          }
+          uploadedBytes[index] = end - offset;
+          updateUploadProgress();
+        } catch (error) {
+          uploadFailure = { error };
         }
-      });
-      if (!result.data || !result.data.ok) return result;
-      offset = end;
+      }
+    }
+
+    await Promise.all([
+      uploadWorker(),
+      uploadWorker(),
+      uploadWorker(),
+      uploadWorker(),
+      uploadWorker(),
+      uploadWorker(),
+    ]);
+    if (uploadFailure) {
+      if (uploadFailure.error) throw uploadFailure.error;
+      return uploadFailure.result;
     }
 
     const completeForm = new FormData();
