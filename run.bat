@@ -27,13 +27,7 @@ py -3.15 manage.py seed_plans
 :: ── Detect IP ─────────────────────────────────────────────────────────────
 echo.
 echo [3/3] Detecting network IP...
-set LOCAL_IP=unknown
-for /f "tokens=2 delims=:" %%A in ('ipconfig ^| findstr /C:"IPv4 Address"') do (
-    set RAW=%%A
-    goto :ip_done
-)
-:ip_done
-for /f "tokens=* delims= " %%B in ("%RAW%") do set LOCAL_IP=%%B
+for /f %%I in ('py -3.15 get_ip.py') do set LOCAL_IP=%%I
 
 :: ── Launch ────────────────────────────────────────────────────────────────
 echo.
