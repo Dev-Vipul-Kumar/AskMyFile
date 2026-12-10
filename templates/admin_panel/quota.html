@@ -6,7 +6,7 @@
 <div class="admin-section">
   <div class="admin-section-header">
     <span class="admin-section-title">⏱ Today's Quota Usage</span>
-    <span class="text-dim" style="font-size:0.78rem;">Showing top 100 identities for {{ today }}</span>
+    <span style="font-size:0.75rem;color:rgba(255,255,255,0.3);">Top 100 identities for {{ today }}</span>
   </div>
 
   {% if enriched %}
@@ -23,15 +23,14 @@
             {% if row.usage.identity_type == 'user' %}<span class="chip-ok">User</span>
             {% else %}<span class="chip-warn">Guest</span>{% endif %}
           </td>
-          <td style="color:var(--cyan);font-weight:700;">{{ row.usage.successful_shares }}</td>
+          <td style="color:var(--admin-accent);font-weight:700;">{{ row.usage.successful_shares }}</td>
           <td>
-            <form method="post">
+            <form method="post" data-no-loader>
               {% csrf_token %}
-              <input type="hidden" name="action" value="reset" />
+              <input type="hidden" name="action"        value="reset" />
               <input type="hidden" name="identity_id"   value="{{ row.usage.identity_id }}" />
               <input type="hidden" name="identity_type" value="{{ row.usage.identity_type }}" />
-              <button class="btn btn-ghost btn-sm"
-                      onclick="return confirm('Reset quota for this identity?')">↺ Reset</button>
+              <button class="btn btn-ghost btn-sm" onclick="return confirm('Reset quota for this identity?')">↺ Reset</button>
             </form>
           </td>
         </tr>
@@ -40,7 +39,10 @@
     </table>
   </div>
   {% else %}
-  <p class="text-dim" style="text-align:center;padding:2rem;">No quota usage recorded today.</p>
+  <div style="text-align:center;padding:3rem;">
+    <div style="font-size:2.5rem;margin-bottom:0.5rem;">📭</div>
+    <p style="color:rgba(255,255,255,0.3);">No quota usage recorded today.</p>
+  </div>
   {% endif %}
 </div>
 {% endblock %}
