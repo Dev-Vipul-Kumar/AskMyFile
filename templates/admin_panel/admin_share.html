@@ -20,13 +20,7 @@
         <!-- Share type selector — all 4 types, no restrictions for admin -->
         <div class="form-group">
           <label class="form-label">What are you sharing?</label>
-          <div class="channel-pills" role="group" id="shareTypeGroup" aria-label="Share type">
-            <button type="button" class="channel-pill active" data-sharetype="file"       aria-pressed="true">📄 Document</button>
-            <button type="button" class="channel-pill"        data-sharetype="folder"     aria-pressed="false">📁 Folder</button>
-            <button type="button" class="channel-pill"        data-sharetype="multimedia" aria-pressed="false">🖼 Multimedia</button>
-            <button type="button" class="channel-pill"        data-sharetype="movie"      aria-pressed="false" style="color:var(--orange);border-color:rgba(245,158,11,0.35);">🎬 Movie</button>
-            <button type="button" class="channel-pill"        data-sharetype="text"       aria-pressed="false">✏️ Text</button>
-          </div>
+          {% include "core/share_types.html" %}
           <p class="form-hint" id="shareTypeHint" style="min-height:1.1rem;"></p>
         </div>
 

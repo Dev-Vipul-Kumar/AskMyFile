@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <title>AskMyFile</title>
+  <defs>
+    <linearGradient id="tab" x2="0" y2="1">
+      <stop stop-color="#a1edff"/>
+      <stop offset="1" stop-color="#27a2fa"/>
+    </linearGradient>
+    <linearGradient id="front" x2=".26" y2="1">
+      <stop stop-color="#509aff"/>
+      <stop offset=".52" stop-color="#2669fc"/>
+      <stop offset="1" stop-color="#353bd8"/>
+    </linearGradient>
+  </defs>
+  <path d="M2 8Q2 4 6 4H12Q13 4 14 5L17 8H26Q30 8 30 12V21H2Z" fill="url(#tab)" stroke="#2066dc"/>
+  <path d="M1 15Q.6 11 5 11H27Q31.4 11 31 15L29.5 25Q29 29 25 29H7Q3 29 2.5 25Z" fill="url(#front)" stroke="#214ec5" stroke-width="1.4"/>
+  <path d="M2 15Q1.7 12 5 12H27Q30.3 12 30 15" stroke="#c5ecff" stroke-width="1.5"/>
+  <path d="M16 25V15.5M11.5 20L16 15.5 20.5 20" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

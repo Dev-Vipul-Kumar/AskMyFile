@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="theme-color" content="#101639" />
   <title>{% block title %}Admin Panel{% endblock %} — AskMyFile</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon.png' %}" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="{% static 'favicon.svg' %}" />
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=4" />
   <style>
     :root {
@@ -428,8 +430,12 @@
       .admin-topbar-right .topbar-email { display: none; }
     }
   </style>
+  <link rel="stylesheet" href="{% static 'css/liquid.css' %}?v=5" />
+  <script defer src="{% static 'js/liquid.js' %}?v=5"></script>
 </head>
-<body style="background:#0a0a0a;">
+<body>
+{% include "scenery.html" %}
+<canvas id="lenses" aria-hidden="true"></canvas>
 
 <div id="globalLoaderOverlay" aria-hidden="true" role="status">
   <svg class="loader-svg" viewBox="0 0 240 240">

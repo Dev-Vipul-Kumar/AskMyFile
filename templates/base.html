@@ -3,14 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="theme-color" content="#101639" />
   <meta name="description" content="{% block meta_description %}AskMyFile – Share files securely with OTP-based access. No passwords, no accounts needed to receive.{% endblock %}" />
   <meta name="referrer" content="same-origin" />
   <title>{% block title %}AskMyFile – Secure File Sharing{% endblock %}</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon.png' %}" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="{% static 'favicon.svg' %}" />
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=3" />
   {% block extra_css %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/liquid.css' %}?v=5" />
+  <script defer src="{% static 'js/liquid.js' %}?v=5"></script>
 </head>
 <body>
+{% include "scenery.html" %}
+<canvas id="lenses" aria-hidden="true"></canvas>
 
 <!-- ═══ Global Fullscreen Loader Overlay ═══ -->
 <div id="globalLoaderOverlay" aria-hidden="true" role="status">
@@ -22,7 +28,6 @@
   </svg>
 </div>
 
-<canvas id="particles-canvas" aria-hidden="true"></canvas>
 
 <div class="page-wrapper">
 
@@ -31,7 +36,11 @@
     <div class="navbar-inner">
 
       <a class="navbar-brand" href="{% url 'core:landing' %}" aria-label="AskMyFile home">
-        <span class="brand-icon" aria-hidden="true">🔒</span>
+        <span class="brand-icon" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <path d="M3 10Q3 6 7 6H13L17 10H25Q29 10 29 14V22Q29 26 25 26H7Q3 26 3 22Z" fill="#98dcff"/>
+          <path d="M3 15Q3 12 6 12H26Q30 12 29 16L28 23Q27 26 24 26H8Q5 26 4 23Z" fill="#477bff" stroke="white" stroke-opacity=".6"/>
+          <path d="M16 23V15M13 18L16 15L19 18" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg></span>
         <span class="brand-name">Ask<span>My</span>File</span>
       </a>
 
@@ -178,7 +187,10 @@
   const _l2 = document.getElementById('navLinks');
   if (_t2 && _l2 && _nav) {
     document.addEventListener('click', (e) => {
-      if (!_nav.contains(e.target)) _l2.classList.remove('open');
+      if (!_nav.contains(e.target)) {
+        _l2.classList.remove('open');
+        _t2.setAttribute('aria-expanded', 'false');
+      }
     });
   }
 </script>
@@ -215,24 +227,6 @@
   })();
 </script>
 
-<script>
-  /* ── Ripple effect on buttons ── */
-  document.addEventListener('click', function (e) {
-    const btn = e.target.closest('.btn');
-    if (!btn || btn.disabled) return;
-    const rect = btn.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 2;
-    const x = e.clientX - rect.left - size / 2;
-    const y = e.clientY - rect.top  - size / 2;
-    const ripple = document.createElement('span');
-    ripple.className = 'ripple-wave';
-    ripple.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px;`;
-    btn.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 700);
-  });
-</script>
-
-<script src="{% static 'js/particles.js' %}"></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -5,7 +5,7 @@
 
 <div class="plans-grid" style="max-width:960px;">
   {% for plan in plans %}
-  <div style="background:#111;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.5rem;display:flex;flex-direction:column;gap:0.75rem;transition:border-color 0.2s ease,box-shadow 0.2s ease;animation:stat-enter 0.4s ease both;" onmouseover="this.style.borderColor='rgba(0,255,136,0.2)';this.style.boxShadow='0 8px 32px rgba(0,0,0,0.4)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)';this.style.boxShadow='none'">
+  <div class="admin-plan" style="padding:1.5rem;display:flex;flex-direction:column;gap:0.75rem;transition:border-color 0.2s ease,box-shadow 0.2s ease;animation:stat-enter 0.4s ease both;" onmouseover="this.style.borderColor='rgba(0,255,136,0.2)';this.style.boxShadow='0 8px 32px rgba(0,0,0,0.4)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)';this.style.boxShadow='none'">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <div style="font-size:0.78rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--admin-accent);">{{ plan.name }}</div>
       <span class="{% if plan.active %}chip-ok{% else %}chip-no{% endif %}">{% if plan.active %}Active{% else %}Inactive{% endif %}</span>
