@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
+  {% include "scenery_preload.html" %}
   <meta name="theme-color" content="#101639" />
   <title>{% block title %}Admin Panel{% endblock %} — AskMyFile</title>
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon.png' %}" />
   <link rel="icon" type="image/svg+xml" sizes="any" href="{% static 'favicon.svg' %}" />
-  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=4" />
+  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=6" />
   <style>
     :root {
       --admin-accent: #00ff88;
@@ -430,8 +431,8 @@
       .admin-topbar-right .topbar-email { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="{% static 'css/liquid.css' %}?v=5" />
-  <script defer src="{% static 'js/liquid.js' %}?v=5"></script>
+  <link rel="stylesheet" href="{% static 'css/liquid.css' %}?v=6" />
+  <script defer src="{% static 'js/liquid.js' %}?v=6"></script>
 </head>
 <body>
 {% include "scenery.html" %}

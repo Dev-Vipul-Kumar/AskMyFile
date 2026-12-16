@@ -4,10 +4,8 @@
             #00ff88 accent (neon green) | #0088ff secondary (electric blue)
             #ffffff text | #a0a0a0 muted | #666666 dim
             rgba(255,255,255,0.08) borders
-   Font: Inter (Google Fonts)
+   Font: System UI
    ================================================================ */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
 
 /* ════════════════════════════════════════
    DESIGN TOKENS
@@ -60,8 +58,8 @@
   --radius-lg:     16px;
   --radius-xl:     24px;
 
-  --font:   'Inter', system-ui, -apple-system, sans-serif;
-  --mono:   'JetBrains Mono', monospace;
+  --font:   system-ui, -apple-system, sans-serif;
+  --mono:   ui-monospace, Consolas, monospace;
 
   --shadow:        0 1px 3px rgba(0,0,0,0.6), 0 4px 16px rgba(0,0,0,0.4);
   --shadow-card:   0 1px 3px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3);

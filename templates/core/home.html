@@ -211,6 +211,6 @@
   const CSRF_TOKEN   = "{{ csrf_token }}";
   const IS_AUTH      = true;
 </script>
-<script src="{% static 'js/crypto.js' %}"></script>
-<script src="{% static 'js/uploader.js' %}"></script>
+<script defer src="{% static 'js/crypto.js' %}"></script>
+<script defer src="{% static 'js/uploader.js' %}"></script>
 {% endblock %}

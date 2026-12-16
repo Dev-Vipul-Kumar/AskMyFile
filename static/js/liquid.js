@@ -24,7 +24,7 @@
   let hover = null, held = null, keyboard = null;
 
   function schedule() {
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (!frame && !document.hidden) frame = requestAnimationFrame(tick);
   }
 
   function tick(now) {
@@ -101,8 +101,12 @@
     // Bias compression toward the press point to keep the hit under the
     // fingertip, including near the upper or lower edge of a small control.
     const dy = (state.anchor || 0)*.155*squash*state.heightFactor - state.weight*lift;
-    node.style.scale = sx + ' ' + sy;
-    node.style.translate = '0 ' + dy + 'px';
+    if (sx !== state.sx || sy !== state.sy) {
+      node.style.scale = sx + ' ' + sy;
+      node.style.translate = '0 ' + dy + 'px';
+      state.sx = sx;
+      state.sy = sy;
+    }
   }
 
   function target(event) {
@@ -222,16 +226,14 @@
       navbar.style.removeProperty('--blend');
     }
   }
-  const photos = scenery.dataset.scenes.trim().split(/\s+/);
+  function whenIdle(task) {
+    if (window.requestIdleCallback) requestIdleCallback(task,{timeout:600});
+    else setTimeout(task,32);
+  }
   const HOLD_MS = 12000, FADE_MS = 1600;
-  let index = 0;
+  let index = askMyScenery.index;
   let prefetchTimer, changeTimer, pending, incoming, fadeStart = 0, blend = 0;
   let waiting = false;
-
-  try {
-    const saved = JSON.parse(sessionStorage.getItem('askmyfile.scenery'));
-    if (Number.isInteger(saved?.index) && photos[saved.index]) index = saved.index;
-  } catch { /* Storage is optional. */ }
 
   function saveScene() {
     try {
@@ -253,12 +255,12 @@
 
   async function loadPhoto(first) {
     // Skip an unavailable asset without ever removing the visible background.
-    for (let step = first ? 0 : 1; step < photos.length; step++) {
-      const i = (index+step)%photos.length;
+    for (let step = first ? 0 : 1; step < askMyScenery.count; step++) {
+      const i = (index+step)%askMyScenery.count;
       const photo = first ? image : new Image();
       photo.alt = '';
       if (!first) photo.fetchPriority = 'low';
-      photo.src = photos[i];
+      if (!first || step > 0) photo.src = askMyScenery.source(i);
       try {
         await photo.decode();
         return {photo, index:i};
@@ -268,7 +270,14 @@
   }
 
   function prepare() {
-    if (!pending) pending = loadPhoto(false);
+    if (!pending) {
+      pending = loadPhoto(false);
+      pending.then(slide => {
+        if (slide) whenIdle(() => {
+          if (pending && !incoming && canPlay()) draw?.preload(slide.photo);
+        });
+      });
+    }
     return pending;
   }
 
@@ -297,7 +306,7 @@
     const t = reduced.matches ? 1 : Math.max(0,Math.min(1,(now-fadeStart)/FADE_MS));
     blend = t*t*(3-2*t);
     incoming.photo.style.opacity = String(blend);
-    navbar?.style.setProperty('--blend',String(blend));
+    if (navbar?.classList.contains('scrolled')) navbar.style.setProperty('--blend',String(blend));
     if (t < 1) {
       schedule();
       return;
@@ -316,14 +325,21 @@
   async function startScenes() {
     const first = await loadPhoto(true);
     if (!first) return;
+    askMyScenery.preview.remove();
+    // Release the initial image references when the slideshow takes ownership.
+    askMyScenery.preview = askMyScenery.first = null;
     index = first.index;
     syncNavbar();
-    document.addEventListener('visibilitychange',planSlide);
+    document.addEventListener('visibilitychange',() => {
+      planSlide();
+      if (!document.hidden) schedule();
+    });
     opaque.addEventListener('change',planSlide);
     reduced.addEventListener('change',planSlide);
     navigator.connection?.addEventListener?.('change',planSlide);
     planSlide();
-    start();
+    // Paint the photo and controls first, then initialize the optical layer.
+    requestAnimationFrame(() => whenIdle(start));
   }
 
   const vertex = `
@@ -369,6 +385,18 @@
       vec2 corner = max(q, 0.);
       float depth = (1. - length(corner) - min(max(q.x,q.y),0.)) * min(radius.x,radius.y);
       if (depth <= 0.) discard;
+      vec2 delta = pointer - pixel;
+      float proximity = exp(-dot(delta,delta)/34000.);
+      float bevel = min(min(radius.x,radius.y), 23.) * (1. - .19*pressure);
+      vec2 base = pixel - local*(.035-.016*pressure);
+      // The flat center has no dispersion or reflection. Shade it with one
+      // sample, leaving the more expensive optics for edges and live waves.
+      if (depth >= bevel && ripple.w == 0.) {
+        vec3 c = sharpAt(uv(base)) * vec3(.53,.55,.60) + vec3(.008,.016,.038);
+        c += vec3(.76,.9,1.) * (.09*proximity);
+        gl_FragColor = vec4(c * alpha,alpha);
+        return;
+      }
       vec2 n = sign(local) * corner / radius;
       vec2 normal = n / max(length(n),.00001);
 
@@ -384,14 +412,13 @@
         crest = cos(front*2.2) * envelope;
       }
 
-      // Pressure flattens the lens. Compute glass transmission with Snell's law.
-      float bevel = min(min(radius.x,radius.y), 23.) * (1. - .19*pressure);
+      // Compute glass transmission with Snell's law.
       float slope = 1. - smoothstep(0.,bevel,depth);
       float cosine = sqrt(max(0.,1. - slope*slope));
       vec3 surface = vec3(normal*slope,cosine);
       vec3 ray = refract(vec3(0.,0.,-1.),surface,1./1.5);
       vec2 offset = ray.xy / max(.1,-ray.z) * bevel * (2.18 - .31*pressure);
-      vec2 samplePos = pixel - local*(.035-.016*pressure) + offset + bend;
+      vec2 samplePos = base + offset + bend;
       vec2 center = uv(samplePos);
       // Keep the center in focus. Split wavelengths only where the ray bends.
       vec3 color = sharpAt(center);
@@ -402,8 +429,6 @@
       }
       // Damp bright skies before applying glints, keeping labels readable.
       color = color * vec3(.53,.55,.60) + vec3(.008,.016,.038);
-      vec2 delta = pointer - pixel;
-      float proximity = exp(-dot(delta,delta)/34000.);
       color += vec3(.76,.9,1.) * (.09*proximity + .19*crest);
 
       if (slope > .0) {
@@ -424,22 +449,24 @@
       gl_FragColor = vec4(color * coverage, coverage);
     }`;
 
-  function makeRenderer() {
+  async function makeRenderer() {
     const gl = canvas.getContext('webgl', {antialias:false, depth:false, powerPreference:'low-power'});
     if (!gl) return null;
+    const parallel = gl.getExtension('KHR_parallel_shader_compile');
     const program = gl.createProgram();
     for (const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader,source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) {
-        console.warn('Glass shader unavailable',gl.getShaderInfoLog(shader));
-        return null;
-      }
       gl.attachShader(program,shader);
       gl.deleteShader(shader);
     }
     gl.linkProgram(program);
+    // Checking compile/link status too early synchronously stalls the browser.
+    while (parallel && !gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)) {
+      if (gl.isContextLost()) return null;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) {
       console.warn('Glass renderer unavailable',gl.getProgramInfoLog(program));
       return null;
@@ -493,10 +520,24 @@
     let current = bindPhoto(image,0);
     if (gl.getError() !== gl.NO_ERROR) return null;
     let shiftX = 0, shiftY = 0, lastTime = 0;
-    return function render(now) {
+    let lastTransform = '';
+    let slowFrames = 0;
+    // Bound GPU bandwidth separately from the resolution of the wallpaper.
+    let pixelBudget = 1500000;
+    function render(now) {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h || gl.isContextLost()) return;
-      const ratio = Math.min(devicePixelRatio,2,3840/Math.max(w,h));
+      // The original wallpaper stays sharp. Scale only the transparent effects
+      // layer on dense screens or when the device repeatedly misses frames.
+      const elapsed = now - lastTime;
+      if (elapsed > 0 && elapsed < 100) {
+        slowFrames = Math.max(0,slowFrames + (elapsed > 25 ? 1 : -1));
+        if (slowFrames >= 12) {
+          pixelBudget = Math.max(720000, Math.min(pixelBudget,w*h*devicePixelRatio**2)*.7);
+          slowFrames = 0;
+        }
+      }
+      const ratio = Math.min(devicePixelRatio,1.5,Math.sqrt(pixelBudget/(w*h)));
       const width = Math.round(w*ratio), height = Math.round(h*ratio);
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
@@ -525,17 +566,24 @@
 
       const hit = wave?.node.getBoundingClientRect();
       const age = wave ? Math.max(0,(now-wave.start)/650) : 1;
-      for (const node of targets) {
-        if (!visible.has(node) || node.closest('.modal-backdrop,.toast')) continue;
+      for (const node of visibleTargets) {
         const r = node.getBoundingClientRect();
         if (!r.width || !r.height || r.bottom <= 0 || r.top >= h || r.right <= 0 || r.left >= w) continue;
-        const style = getComputedStyle(node);
-        if (style.visibility === 'hidden' || style.opacity === '0') continue;
-        const radius = Math.min(parseFloat(style.borderTopLeftRadius),node.offsetWidth/2,node.offsetHeight/2);
-        if (!radius) continue;
+        let g = geometry.get(node);
+        if (!g) {
+          const style = getComputedStyle(node);
+          const width = node.offsetWidth, height = node.offsetHeight;
+          if (!width || !height) continue;
+          const radius = Math.min(parseFloat(style.borderTopLeftRadius),width/2,height/2);
+          if (!radius) continue;
+          g = {style, rx:radius/width, ry:radius/height};
+          geometry.set(node,g);
+        }
+        const opacity = Number(g.style.opacity);
+        if (!opacity || g.style.visibility === 'hidden') continue;
         gl.uniform4f(uniforms.box,r.x,r.y,r.width,r.height);
-        gl.uniform2f(uniforms.radius,radius*r.width/node.offsetWidth,radius*r.height/node.offsetHeight);
-        gl.uniform1f(uniforms.alpha,Number(style.opacity));
+        gl.uniform2f(uniforms.radius,g.rx*r.width,g.ry*r.height);
+        gl.uniform1f(uniforms.alpha,opacity);
         gl.uniform1f(uniforms.pressure,springs.get(node)?.press.x || 0);
         if (wave && hit.width && node.contains(wave.node)) {
           gl.uniform4f(uniforms.ripple,hit.x+hit.width*wave.x,hit.y+hit.height*wave.y,
@@ -545,21 +593,38 @@
         }
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       }
-      image.style.transform = `translate(${shiftX}px,${shiftY}px) scale(${zoom})`;
-      if (incoming) incoming.photo.style.transform = image.style.transform;
+      const transform = `translate3d(${shiftX.toFixed(2)}px,${shiftY.toFixed(2)}px,0) scale(${zoom})`;
+      if (transform !== lastTransform) {
+        image.style.transform = transform;
+        if (incoming) incoming.photo.style.transform = transform;
+        lastTransform = transform;
+      }
+    }
+    render.preload = photo => {
+      if (!gl.isContextLost()) bindPhoto(photo,1-current);
     };
+    return render;
   }
 
-  const targets = [...document.querySelectorAll(lenses)];
+  const targets = [...document.querySelectorAll(lenses)].filter(node => !node.closest('.modal-backdrop,.toast'));
   const visible = new Set();
+  let visibleTargets = [];
+  const geometry = new WeakMap();
   const intersections = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (entry.isIntersecting) visible.add(entry.target);
       else visible.delete(entry.target);
     }
+    // Keep DOM stacking order for lenses nested inside larger cards.
+    visibleTargets = targets.filter(node => visible.has(node));
     schedule();
   }, {rootMargin:'80px'});
-  const sizes = new ResizeObserver(schedule);
+  // Border radii and layout dimensions only change on resize, whereas the
+  // transformed screen rect moves on every scroll and spring frame.
+  const sizes = new ResizeObserver(entries => {
+    for (const entry of entries) geometry.delete(entry.target);
+    schedule();
+  });
   for (const node of targets) {
     intersections.observe(node);
     sizes.observe(node);
@@ -570,21 +635,29 @@
   function track(event) {
     if (!event.target.matches(lenses + ',.navbar-links,[data-animate],.fade-in')) return;
     if (event.propertyName && !['opacity','transform','left'].includes(event.propertyName)) return;
-    if (!reduced.matches) trackUntil = performance.now() + 700;
+    if (!reduced.matches) trackUntil = performance.now() + 450;
     schedule();
   }
   document.addEventListener('animationstart',track);
   document.addEventListener('transitionrun',track);
+  document.addEventListener('animationend',schedule);
+  document.addEventListener('transitionend',schedule);
   window.addEventListener('scroll',schedule,{passive:true,capture:true});
   window.addEventListener('pageshow',schedule);
 
-  function start() {
+  let starting = false;
+  async function start() {
+    if (starting) return;
     if (!draw && !opaque.matches && image.complete && image.naturalWidth) {
-      draw = makeRenderer();
+      starting = true;
+      try {
+        draw = await makeRenderer();
+      } finally {
+        starting = false;
+      }
       if (draw) document.documentElement.classList.add('optical');
     }
-    // The script or texture may finish loading partway through page entrance.
-    if (!reduced.matches) trackUntil = performance.now()+980;
+    // Motion events keep the renderer active only while geometry is changing.
     schedule();
   }
   canvas.addEventListener('webglcontextlost', event => {

@@ -1,0 +1,40 @@
+{% load static %}
+<script>
+  // Start the selected scene before stylesheets and the glass renderer load.
+  const askMyScenery = (() => {
+    const photos = [
+      ["{% static 'wallpapers/480/alpine-dawn.webp' %}", "{% static 'wallpapers/1280/alpine-dawn.webp' %}", "{% static 'wallpapers/1920/alpine-dawn.webp' %}", "{% static 'wallpapers/alpine-dawn.webp' %}"],
+      ["{% static 'wallpapers/480/forest-river.webp' %}", "{% static 'wallpapers/1280/forest-river.webp' %}", "{% static 'wallpapers/1920/forest-river.webp' %}", "{% static 'wallpapers/forest-river.webp' %}"],
+      ["{% static 'wallpapers/480/golden-meadow.webp' %}", "{% static 'wallpapers/1280/golden-meadow.webp' %}", "{% static 'wallpapers/1920/golden-meadow.webp' %}", "{% static 'wallpapers/golden-meadow.webp' %}"],
+      ["{% static 'wallpapers/480/ocean-swell.webp' %}", "{% static 'wallpapers/1280/ocean-swell.webp' %}", "{% static 'wallpapers/1920/ocean-swell.webp' %}", "{% static 'wallpapers/ocean-swell.webp' %}"],
+      ["{% static 'wallpapers/480/misty-ridge.webp' %}", "{% static 'wallpapers/1280/misty-ridge.webp' %}", "{% static 'wallpapers/1920/misty-ridge.webp' %}", "{% static 'wallpapers/misty-ridge.webp' %}"],
+      ["{% static 'wallpapers/480/violet-coast.webp' %}", "{% static 'wallpapers/1280/violet-coast.webp' %}", "{% static 'wallpapers/1920/violet-coast.webp' %}", "{% static 'wallpapers/violet-coast.webp' %}"],
+      ["{% static 'wallpapers/480/starry-summit.webp' %}", "{% static 'wallpapers/1280/starry-summit.webp' %}", "{% static 'wallpapers/1920/starry-summit.webp' %}", "{% static 'wallpapers/starry-summit.webp' %}"],
+      ["{% static 'wallpapers/480/midnight-sail.webp' %}", "{% static 'wallpapers/1280/midnight-sail.webp' %}", "{% static 'wallpapers/1920/midnight-sail.webp' %}", "{% static 'wallpapers/midnight-sail.webp' %}"],
+    ];
+    let index = 0;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('askmyfile.scenery'));
+      if (Number.isInteger(saved?.index) && photos[saved.index]) index = saved.index;
+    } catch { /* Storage is optional. */ }
+
+    function source(i) {
+      const pixels = Math.max(innerWidth, innerHeight * 16/9) * devicePixelRatio;
+      if (navigator.connection?.saveData || pixels <= 1280) return photos[i][1];
+      if (innerWidth < 768 || pixels <= 2200) return photos[i][2];
+      return photos[i][3];
+    }
+
+    const preview = new Image();
+    preview.alt = '';
+    preview.fetchPriority = 'high';
+    preview.src = photos[index][0];
+    const first = new Image();
+    first.alt = '';
+    first.id = 'tide';
+    first.decoding = 'async';
+    first.fetchPriority = 'low';
+    first.src = source(index);
+    return {index, source, preview, first, count: photos.length};
+  })();
+</script>

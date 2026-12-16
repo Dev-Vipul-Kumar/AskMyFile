@@ -1,13 +1,7 @@
 {% load static %}
-<div id="scenery" aria-hidden="true" data-scenes="
-    {% static 'wallpapers/alpine-dawn.webp' %}
-    {% static 'wallpapers/forest-river.webp' %}
-    {% static 'wallpapers/golden-meadow.webp' %}
-    {% static 'wallpapers/ocean-swell.webp' %}
-    {% static 'wallpapers/misty-ridge.webp' %}
-    {% static 'wallpapers/violet-coast.webp' %}
-    {% static 'wallpapers/starry-summit.webp' %}
-    {% static 'wallpapers/midnight-sail.webp' %}">
-  <img id="tide" alt="" fetchpriority="high" decoding="async">
-  <noscript><img alt="" src="{% static 'wallpapers/alpine-dawn.webp' %}"></noscript>
+<div id="scenery" aria-hidden="true">
+  <noscript><img alt="" src="{% static 'wallpapers/1920/alpine-dawn.webp' %}"></noscript>
 </div>
+<script>
+  document.getElementById('scenery').append(askMyScenery.preview, askMyScenery.first);
+</script>

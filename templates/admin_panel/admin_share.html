@@ -168,7 +168,7 @@
   const PBKDF2_ITERS = {{ pbkdf2_iterations }};
   const CSRF_TOKEN   = "{{ csrf_token }}";
 </script>
-<script src="{% static 'js/crypto.js' %}"></script>
-<script src="{% static 'js/uploader.js' %}"></script>
-<script src="{% static 'js/admin_decryptor.js' %}"></script>
+<script defer src="{% static 'js/crypto.js' %}"></script>
+<script defer src="{% static 'js/uploader.js' %}"></script>
+<script defer src="{% static 'js/admin_decryptor.js' %}"></script>
 {% endblock %}
