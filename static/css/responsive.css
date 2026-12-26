@@ -1,0 +1,352 @@
+/* ==========================================================================
+   AskMyFile — Comprehensive Responsive Layer
+   Mobile (320px–639px) · Tablet (640px–1023px) · Laptop (1024px–1599px)
+   Desktop / Large Display (1600px–2199px) · 4K / TV (2200px+)
+   ========================================================================== */
+
+/* ── Global Zero Horizontal Overflow & Fluid Base ────────────────────────── */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+img, svg, video, canvas, iframe {
+  max-width: 100%;
+}
+main, section, .admin-main, .admin-content, .neu-card, .admin-section, .upload-shell, .otp-card {
+  min-width: 0;
+}
+
+/* ── Clean Semantic Responsive Grid Classes (replace rigid inline grids) ─── */
+.admin-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.admin-user-grid {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.admin-form-wrap {
+  width: 100%;
+  max-width: 600px;
+}
+.chart-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(190px, 24vw, 290px);
+}
+.chart-stage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Plans Grid: Balanced 1 -> 2 -> 4 Columns (no awkward 3+1 orphan!) ───── */
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+.plan-card { min-width: 0; }
+.plan-card .btn {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  min-height: 44px;
+}
+
+/* ── Admin Mobile Drawer Backdrop ────────────────────────────────────────── */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 11, 15, 0.52);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 52;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.sidebar-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Smooth Scroll Tables on Mobile/Tablet ───────────────────────────────── */
+.admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.admin-table th,
+.admin-table td {
+  white-space: nowrap;
+}
+.admin-table td strong {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+/* ── Touch-Friendly Targets ──────────────────────────────────────────────── */
+.btn, .channel-pill, .filter-pill, .seg-pill, .copy-pill, .hold-delete-btn {
+  touch-action: manipulation;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   4K / TV / ULTRA-WIDE (2200px+)
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 2200px) {
+  html { font-size: 21px; }
+  :root {
+    --max-w: 1680px;
+    --nav-h: 82px;
+    --sidebar-w: 310px;
+  }
+  .admin-content { max-width: 1920px; padding: 2rem 2.5rem 3rem; }
+  .upload-shell { max-width: 720px !important; }
+  .auth-flip-scene { max-width: 500px; }
+  .otp-card { max-width: 540px; }
+  .error-void-card { max-width: 640px; }
+  .plans-grid { max-width: 1520px !important; gap: 1.65rem; }
+  .chart-stage { height: 360px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   LARGE DESKTOP / 2K / SMALL TV (1600px–2199px)
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 1600px) and (max-width: 2199px) {
+  html { font-size: 18px; }
+  :root {
+    --max-w: 1420px;
+    --nav-h: 76px;
+    --sidebar-w: 272px;
+  }
+  .admin-content { max-width: 1640px; padding: 1.75rem 2rem 2.6rem; }
+  .upload-shell { max-width: 660px !important; }
+  .auth-flip-scene { max-width: 460px; }
+  .otp-card { max-width: 490px; }
+  .error-void-card { max-width: 580px; }
+  .plans-grid { max-width: 1320px !important; gap: 1.4rem; }
+  .chart-stage { height: 300px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SMALL LAPTOP / TABLET LANDSCAPE (<= 1220px)
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1220px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-mid-grid { grid-template-columns: minmax(0, 1fr); }
+  .dash-bot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-bot-grid > :first-child { grid-column: 1 / -1; }
+  .admin-split-grid { grid-template-columns: minmax(0, 1fr); }
+  .plans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   TABLET PORTRAIT (<= 960px)
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 960px) {
+  /* Navbar switches cleanly to mobile drawer before links wrap */
+  .navbar-toggle { display: grid; }
+  .navbar-links {
+    position: absolute;
+    top: calc(var(--nav-h) - 2px);
+    left: 1rem;
+    right: 1rem;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.8rem;
+    gap: 0.35rem;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--edge);
+    box-shadow: var(--neu-card);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px) scale(0.98);
+    transition: all 0.25s var(--ease);
+    z-index: 80;
+  }
+  .navbar-links.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .navbar-links > li > a,
+  .navbar-links > li > form,
+  .navbar-links > li > form > button {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  /* Admin sidebar slides in smoothly over backdrop */
+  .admin-sidebar {
+    position: fixed;
+    left: -280px;
+    top: 0;
+    height: 100dvh;
+    width: min(272px, 84vw);
+    z-index: 60;
+    box-shadow: none;
+  }
+  .admin-sidebar.open {
+    left: 0;
+    box-shadow: 16px 0 48px rgba(0, 0, 0, 0.32);
+  }
+  .sidebar-toggle { display: grid; }
+  .admin-topbar {
+    padding: 0.72rem 1rem;
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+  .admin-topbar-right {
+    gap: 0.42rem;
+    flex-wrap: wrap;
+  }
+  .admin-content { padding: 1rem; }
+
+  .profile-grid,
+  .admin-user-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .admin-form-wrap { max-width: 100%; }
+  .dash-bot-grid { grid-template-columns: minmax(0, 1fr); }
+  .dash-bot-grid > :first-child { grid-column: auto; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MOBILE (<= 640px)
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  .container { padding: 0 0.9rem; }
+  .section { padding: 1.85rem 0; }
+  .hero { padding: 1.85rem 0 1.15rem; }
+  .hero h1 { font-size: clamp(1.85rem, 8.6vw, 2.5rem); }
+  .hero .lead { font-size: 0.94rem; margin-bottom: 1.25rem; }
+  .hero-cta { flex-direction: column; align-items: stretch; max-width: 320px; margin: 0 auto; }
+  .hero-cta .btn { width: 100%; min-height: 48px; }
+
+  /* Upload card */
+  .upload-shell { border-radius: 22px; }
+  .upload-shell-body { padding: 1.05rem; }
+  .upload-heading { font-size: 1.32rem; }
+  .drop-zone { padding: 1.5rem 0.9rem; border-radius: 16px; }
+  .channel-pills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .channel-pill {
+    flex: initial;
+    padding: 0.52rem 0.4rem;
+    font-size: 0.74rem;
+    gap: 0.28rem;
+  }
+  .file-q-card { padding: 0.72rem; border-radius: 15px; }
+  .file-q-badge { width: 38px; height: 38px; font-size: 0.62rem; }
+  .file-q-otp-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    text-align: center;
+  }
+  .file-q-otp-info { justify-content: space-between; }
+  .file-q-otp-code { font-size: 1.08rem; letter-spacing: 0.14em; }
+  .file-q-otp-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+  .file-q-otp-actions .copy-pill,
+  .file-q-otp-actions .share-bloom,
+  .file-q-otp-actions .share-bloom > button {
+    width: 100%;
+    justify-content: center;
+    min-height: 38px;
+  }
+
+  /* Grids collapse cleanly to 1 column */
+  .steps-row,
+  .features-grid,
+  .plans-grid,
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+
+  /* Auth 3D flip card */
+  .auth-page { padding: 1.35rem 0.85rem; min-height: calc(100dvh - var(--nav-h) - 60px); }
+  .auth-card { padding: 1.35rem 1.15rem; border-radius: 22px; }
+  .auth-face { padding: 1.3rem 1.1rem 1.45rem; border-radius: 26px; }
+  .auth-ring-wrap { width: 92px; height: 92px; }
+  .auth-ring-svg { width: 92px; height: 92px; }
+  .auth-ring-orb { width: 70px; height: 70px; }
+
+  /* OTP Shield page */
+  .otp-card { padding: 1.5rem 1.05rem 1.4rem; border-radius: 22px; }
+  .otp-group { gap: 0.34rem; margin: 1.1rem 0 0.85rem; }
+  .otp-box { font-size: 1.15rem; border-radius: 10px; aspect-ratio: 1 / 1.2; }
+  .otp-accepted-pill { padding: 0.58rem 0.85rem; font-size: 0.8rem; flex-wrap: wrap; justify-content: center; }
+
+  /* Profile */
+  .profile-setting-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+  .profile-setting-row .lunar-switch { align-self: flex-start; }
+
+  /* Shares list */
+  .share-item { padding: 0.85rem; gap: 0.7rem; }
+  .share-item-actions { width: 100%; justify-content: flex-end; }
+
+  /* Interactive error void page */
+  .error-void-page { padding: 1.25rem 0.85rem; }
+  .error-void-card { border-radius: 24px; }
+  .error-void-body { padding: 1.6rem 1.1rem 1.8rem; }
+  .error-digits { font-size: clamp(3.6rem, 19vw, 5.2rem); gap: 0.22rem; }
+  .error-orb { width: clamp(62px, 21vw, 84px); height: clamp(74px, 25vw, 98px); }
+  .error-eye { width: 9px; height: 13px; }
+  .error-home-btn { width: 100%; justify-content: center; }
+
+  /* Admin mobile polish */
+  .admin-topbar-title { font-size: 0.94rem; }
+  .admin-topbar-right { width: 100%; justify-content: space-between; }
+  .admin-topbar-right .staff-badge { display: none; }
+  .admin-section { padding: 0.95rem; border-radius: 18px; }
+  .kpi-card { padding: 1rem; border-radius: 18px; }
+  .kpi-value { font-size: 1.5rem; }
+  .today-ring-layout { flex-direction: column; text-align: center; gap: 0.85rem; }
+  .today-stats { width: 100%; }
+  .admin-search { flex-direction: column; align-items: stretch; }
+  .admin-search form { width: 100%; }
+  .admin-search input[type="text"],
+  .admin-search input[type="search"] { min-width: 0; width: 100%; }
+  .chart-stage { height: 190px; }
+  .neu-chrome { padding: 0.72rem 0.95rem 0.55rem; }
+  .neu-chrome-spacer { width: 28px; }
+
+  /* Toast fits mobile cleanly */
+  #toast-container { left: 0.75rem; right: 0.75rem; max-width: none; }
+  #payError { left: 0.75rem; right: 0.75rem; max-width: none !important; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   EXTRA SMALL MOBILE (<= 380px)
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 380px) {
+  .channel-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .otp-group { gap: 0.24rem; }
+  .otp-box { font-size: 1rem; border-radius: 8px; }
+  .brand-name { font-size: 0.98rem; }
+  .brand-icon { width: 34px; height: 34px; }
+  .seg-pill { padding: 0.26rem 0.52rem; font-size: 0.68rem; }
+}
