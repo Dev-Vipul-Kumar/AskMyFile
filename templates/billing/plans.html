@@ -27,7 +27,7 @@
     {% endif %}
 
     <!-- Plan cards -->
-    <div class="plans-grid" style="max-width:980px;margin:0 auto;">
+    <div class="plans-grid" style="max-width:1080px;margin:0 auto;">
       {% for plan in plans %}
       <div class="plan-card glass-card card-glow {% if plan.slug == 'plus' %}featured{% endif %} fade-in"
            style="animation-delay:{{ forloop.counter0 }}00ms;">
@@ -80,7 +80,7 @@
               data-plan-name="{{ plan.name }}"
               data-amount="{{ plan.price_amount }}"
               data-currency="{{ plan.currency }}">
-              Upgrade to {{ plan.name }} — ₹{{ plan.price_amount }}/mo
+              Upgrade to {{ plan.name }}
             </button>
           {% endif %}
         {% endif %}
@@ -94,18 +94,18 @@
     </p>
 
     <!-- Loading overlay during checkout -->
-    <div id="payLoading" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);
-         backdrop-filter:blur(16px);z-index:9999;align-items:center;justify-content:center;
+    <div id="payLoading" style="display:none;position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 78%,transparent);
+         backdrop-filter:blur(10px);z-index:9999;align-items:center;justify-content:center;
          flex-direction:column;gap:1rem;">
-      <div class="spin-ring" style="width:40px;height:40px;border-width:4px;"></div>
-      <p style="color:var(--text);font-size:0.95rem;" id="payLoadingMsg">Preparing checkout…</p>
+      <div class="neu-loader-card"><span class="spin-ring"></span></div>
+      <p style="color:var(--text);font-size:0.95rem;font-weight:700;" id="payLoadingMsg">Preparing checkout…</p>
     </div>
 
     <!-- Error toast -->
     <div id="payError" style="display:none;position:fixed;bottom:1.5rem;right:1.5rem;
-         background:rgba(255,68,68,0.1);border:1px solid rgba(255,68,68,0.3);
-         color:var(--red);padding:0.85rem 1.25rem;border-radius:10px;
-         font-size:0.88rem;z-index:9999;max-width:380px;backdrop-filter:blur(16px);">
+         background:var(--surface-elev);border:1px solid color-mix(in srgb,var(--red) 35%,transparent);
+         color:var(--red);padding:0.85rem 1.25rem;border-radius:16px;box-shadow:var(--neu-card);
+         font-size:0.86rem;font-weight:700;z-index:9999;max-width:380px;">
       <span id="payErrorMsg"></span>
     </div>
 
@@ -177,7 +177,7 @@
         image:       "",
         order_id:    orderData.order_id,
         prefill: { name: USER_NAME, email: USER_EMAIL },
-        theme: { color: "#00ff88" },
+        theme: { color: "#5B5CE6" },
         modal: {
           ondismiss: function() {
             fetch("/billing/cancel-pending/", {

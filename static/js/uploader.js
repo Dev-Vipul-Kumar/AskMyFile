@@ -1,51 +1,53 @@
+/* ==========================================================================
+   AskMyFile — Multi-File Tactile Uploader (Video 1)
+   - Drop or select 1 or MORE files at once (and drag more anytime!)
+   - Client-side AES-256-GCM encryption + chunked upload for large files
+   - Generates a UNIQUE 6-digit OTP for EVERY file and displays it
+     directly beneath that file card with Copy Pill & Share Bloom actions.
+   ========================================================================== */
 (function () {
   "use strict";
 
-  const ITERS = (typeof PBKDF2_ITERS !== "undefined") ? PBKDF2_ITERS : 100000;
+  const ITERS = (typeof PBKDF2_ITERS !== "undefined") ? PBKDF2_ITERS : 10000;
 
   const ACCEPT = {
-    file:       [".pdf",".doc",".docx",".xls",".xlsx",".ppt",".pptx",".txt",".csv",".rtf",".odt",".ods",".odp",".xml",".json",".md",".log",".epub",".pages",".numbers",".key"].join(","),
+    file:       "",
     folder:     ".zip,.rar,.7z,.tar,.gz,.bz2,.xz,.tgz,.iso",
-    multimedia: [".jpg",".jpeg",".png",".gif",".webp",".svg",".bmp",".tiff",".heic",".avif",".mp4",".webm",".mov",".avi",".mkv",".flv",".wmv",".m4v",".3gp"].join(","),
+    multimedia: ".jpg,.jpeg,.png,.gif,.webp,.svg,.bmp,.tiff,.heic,.avif,.mp4,.webm,.mov,.avi,.mkv,.flv,.wmv,.m4v,.3gp",
     movie:      ".mp4,.mkv,.avi,.mov,.wmv,.flv,.m4v,.webm,.mpeg,.mpg,.3gp,.ts,.vob",
     text:       "",
   };
 
   const LABELS = {
-    file:       { icon:"📄", title:"Drop a document or click to browse",       sub:"PDF, Word, Excel, PPT, TXT, CSV…" },
-    folder:     { icon:"📦", title:"Drop a folder archive or click to browse",  sub:"ZIP, RAR, 7Z, TAR, GZ…" },
-    multimedia: { icon:"🖼", title:"Drop an image or video or click to browse", sub:"JPG, PNG, GIF, MP4, WebM, MOV…" },
-    movie:      { icon:"🎬", title:"Drop a movie file or click to browse",      sub:"MP4, MKV, AVI, MOV, WMV… (Subscription required)" },
-    text:       { icon:"✏️", title:"Type your message below",                   sub:"Your text will be encrypted before sending" },
+    file:       { title: "Drop files here",           sub: "Any document or multiple files · encrypted in browser" },
+    folder:     { title: "Drop folder archives here", sub: "ZIP, RAR, 7Z, TAR, GZ · multiple allowed" },
+    multimedia: { title: "Drop images or videos",     sub: "JPG, PNG, GIF, MP4, WebM, MOV · multiple allowed" },
+    movie:      { title: "Drop movie files here",     sub: "MP4, MKV, AVI, MOV, WMV · subscription required" },
+    text:       { title: "Type your message below",   sub: "Encrypted before leaving your browser" },
   };
 
-  const dropZone        = document.getElementById("dropZone");
-  const fileInput       = document.getElementById("fileInput");
-  const textArea        = document.getElementById("textInput");
-  const textAreaWrap    = document.getElementById("textInputWrap");
-  const fileInfo        = document.getElementById("fileInfo");
-  const fileNameEl      = document.getElementById("fileName");
-  const fileSizeEl      = document.getElementById("fileSize");
-  const dropIconEl      = document.getElementById("dropIcon");
-  const dropTitleEl     = document.getElementById("dropTitle");
-  const dropSubEl       = document.getElementById("dropSub");
-  const uploadError     = document.getElementById("uploadError");
-  const progressWrap    = document.getElementById("progressWrap");
-  const progressLabel   = document.getElementById("progressLabel");
-  const progressFill    = document.getElementById("progressFill");
-  const createBtn       = document.getElementById("createShareBtn");
-  const uploadArea      = document.getElementById("uploadArea");
-  const resultArea      = document.getElementById("resultArea");
-  const otpCodeEl       = document.getElementById("otpCode");
-  const otpRevealEl     = document.getElementById("otpReveal");
-  const emailSentMsgEl  = document.getElementById("emailSentMsg");
-  const channelMsgEl    = document.getElementById("channelMsg");
-  const shareAnotherBtn = document.getElementById("shareAnotherBtn");
-  const guestOverlay    = document.getElementById("guestLimitOverlay");
-  const overlayOtp      = document.getElementById("overlayOtp");
+  const dropZone      = document.getElementById("dropZone");
+  const fileInput     = document.getElementById("fileInput");
+  const textArea      = document.getElementById("textInput");
+  const textAreaWrap  = document.getElementById("textInputWrap");
+  const textSendBtn   = document.getElementById("textSendBtn");
+  const dropTitleEl   = document.getElementById("dropTitle");
+  const dropSubEl     = document.getElementById("dropSub");
+  const queueWrap     = document.getElementById("fileQueue");
+  const statusSubEl   = document.getElementById("uploadStatusSub");
+  const doneBtn       = document.getElementById("uploadDoneBtn");
+  const quotaCountEl  = document.getElementById("quotaCount");
+  const globalErrEl   = document.getElementById("uploadError");
 
-  let selectedFile = null;
   let selectedType = "file";
+  const usedOtps = new Set();
+  const items = []; // { id, status: 'pending'|'uploading'|'done'|'error', el, aborted }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
 
   function fmt(bytes) {
     if (bytes < 1024)       return bytes + " B";
@@ -55,43 +57,101 @@
   }
 
   function csrf() {
-    if (typeof CSRF_TOKEN !== "undefined") return CSRF_TOKEN;
+    if (typeof CSRF_TOKEN !== "undefined" && CSRF_TOKEN) return CSRF_TOKEN;
     const m = document.cookie.match(/csrftoken=([^;]+)/);
     return m ? m[1] : "";
   }
 
-  function showErr(msg) {
-    if (!uploadError) return;
-    uploadError.textContent = "⚠ " + msg;
-    uploadError.classList.remove("hidden");
+  function uniqueOtp() {
+    let otp;
+    let tries = 0;
+    do {
+      const arr = new Uint8Array(6);
+      crypto.getRandomValues(arr);
+      otp = Array.from(arr, (b) => b % 10).join("");
+      tries++;
+    } while (usedOtps.has(otp) && tries < 40);
+    usedOtps.add(otp);
+    return otp;
   }
 
-  function clearErr() { uploadError && uploadError.classList.add("hidden"); }
-
-  function setProgress(label) {
-    if (!progressWrap) return;
-    progressWrap.classList.remove("hidden");
-    if (progressLabel) progressLabel.textContent = label;
+  function extBadge(name, shareType) {
+    if (shareType === "text") return { label: "TXT", cls: "is-txt" };
+    const ext = (name.split(".").pop() || "").toLowerCase().slice(0, 4);
+    if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "avif"].includes(ext)) {
+      return { label: "IMG", cls: "is-img" };
+    }
+    if (ext === "pdf") return { label: "PDF", cls: "is-pdf" };
+    if (["zip", "rar", "7z", "tar", "gz", "bz2", "xz", "tgz"].includes(ext)) {
+      return { label: ext.toUpperCase() || "ZIP", cls: "is-zip" };
+    }
+    if (["mp4", "mkv", "avi", "mov", "webm", "wmv", "m4v", "flv"].includes(ext)) {
+      return { label: ext.toUpperCase() || "VID", cls: "is-vid" };
+    }
+    if (["txt", "md", "csv", "log", "json", "xml"].includes(ext)) {
+      return { label: ext.toUpperCase(), cls: "is-txt" };
+    }
+    return { label: (ext || "FILE").toUpperCase(), cls: "" };
   }
 
-  function setProgressPct(label, pct) {
-    if (!progressWrap) return;
-    progressWrap.classList.remove("hidden");
-    if (progressLabel) progressLabel.textContent = label;
-    if (progressFill) {
-      progressFill.classList.remove("indeterminate");
-      progressFill.style.width = pct + "%";
+  function inferShareType(file, currentType) {
+    if (currentType === "movie" || currentType === "folder" || currentType === "multimedia" || currentType === "text") {
+      return currentType;
+    }
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz"].includes(ext)) return "folder";
+    if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "avif", "mp4", "webm", "mov", "avi", "mkv"].includes(ext)) {
+      return "multimedia";
+    }
+    return "file";
+  }
+
+  function updateSummary() {
+    const total = items.length;
+    const done  = items.filter((it) => it.status === "done").length;
+    const errs  = items.filter((it) => it.status === "error").length;
+
+    if (statusSubEl) {
+      if (total === 0) {
+        statusSubEl.textContent = "Drag & drop or browse your device · unique OTP per file";
+      } else {
+        const parts = [`${total} file${total > 1 ? "s" : ""}`];
+        if (done > 0) parts.push(`${done} uploaded`);
+        if (errs > 0) parts.push(`${errs} failed`);
+        parts.push("drag more anytime");
+        statusSubEl.textContent = parts.join(" · ");
+      }
+    }
+
+    if (doneBtn) {
+      const allDone = total > 0 && done === total;
+      doneBtn.classList.toggle("all-safe", allDone);
+      doneBtn.innerHTML = allDone
+        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> All ${done} file${done > 1 ? "s" : ""} safe`
+        : "Done";
     }
   }
 
-  function hideProgress() {
-    progressWrap && progressWrap.classList.add("hidden");
-    if (progressFill) { progressFill.classList.remove("indeterminate"); progressFill.style.width = "0%"; }
+  function mapError(code, data) {
+    const MAP = {
+      file_too_large:              "File exceeds your allowed size limit.",
+      movie_requires_subscription: "Movie sharing requires a paid plan.",
+      movie_requires_account:      "Sign in to share movie files.",
+      movie_too_large:             `Movie exceeds your plan limit (${(data && data.limit_gb) || "?"} GB).`,
+      quota_exceeded:              "Daily share limit reached. Sign up or upgrade for more.",
+      upload_expired:              "Upload session expired. Try again.",
+      missing_file:                "No file received by server.",
+      missing_crypto_params:       "Encryption parameters missing.",
+      missing_otp_hash:            "OTP verification hash missing.",
+      unverified_account:          "Please verify your email first.",
+    };
+    return MAP[code] || ("Upload failed: " + (code || "unknown error"));
   }
 
-  function postForm(url, form, onProgress) {
+  function postForm(url, form, onProgress, onXhr) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
+      if (onXhr) onXhr(xhr);
       if (onProgress) xhr.upload.addEventListener("progress", onProgress);
       xhr.addEventListener("load", () => {
         let data;
@@ -99,142 +159,313 @@
         resolve({ status: xhr.status, data });
       });
       xhr.addEventListener("error", () => reject(new Error("Network error")));
+      xhr.addEventListener("abort", () => reject(new Error("Cancelled")));
       xhr.addEventListener("timeout", () => reject(new Error("Upload timed out")));
       xhr.open("POST", url);
       xhr.setRequestHeader("X-CSRFToken", csrf());
-      xhr.timeout = 120000;
+      xhr.timeout = 180000;
       xhr.send(form);
     });
   }
 
-  async function uploadCiphertext(enc, metadata) {
+  async function uploadCiphertext(enc, metadata, onPct, onXhr) {
     if (!(enc.ciphertext instanceof Blob)) {
       const form = new FormData();
       form.append("file_data", new Blob([enc.ciphertext], { type: "application/octet-stream" }), "payload.bin");
-      Object.entries(metadata).forEach(([key, value]) => form.append(key, value));
-      return postForm("/shares/create/", form, e => {
-        if (e.lengthComputable) {
-          const pct = Math.round((e.loaded / e.total) * 100);
-          setProgressPct(`Uploading… ${pct}%`, pct);
-        }
-      });
+      Object.entries(metadata).forEach(([k, v]) => form.append(k, v));
+      return postForm("/shares/create/", form, (e) => {
+        if (e.lengthComputable) onPct(Math.round((e.loaded / e.total) * 100));
+      }, onXhr);
     }
 
     const startForm = new FormData();
     startForm.append("ciphertext_size", enc.ciphertext.size);
-    Object.entries(metadata).forEach(([key, value]) => startForm.append(key, value));
-    const started = await postForm("/shares/upload/start/", startForm);
+    Object.entries(metadata).forEach(([k, v]) => startForm.append(k, v));
+    const started = await postForm("/shares/upload/start/", startForm, null, onXhr);
     if (!started.data || !started.data.ok) return started;
 
     const { ticket, chunk_size: chunkSize } = started.data;
     const chunkCount = Math.ceil(enc.ciphertext.size / chunkSize);
     const uploadedBytes = new Array(chunkCount).fill(0);
-    let nextChunkIndex = 0;
-    let uploadFailure = null;
+    let nextChunk = 0;
+    let failure = null;
 
-    function updateUploadProgress() {
-      const sent = uploadedBytes.reduce((total, bytes) => total + bytes, 0);
-      const pct = Math.min(100, Math.round((sent / enc.ciphertext.size) * 100));
-      setProgressPct(`Uploading… ${pct}%`, pct);
-    }
+    const updatePct = () => {
+      const sent = uploadedBytes.reduce((a, b) => a + b, 0);
+      onPct(Math.min(100, Math.round((sent / enc.ciphertext.size) * 100)));
+    };
 
-    async function uploadWorker() {
-      while (!uploadFailure) {
-        const index = nextChunkIndex++;
-        if (index >= chunkCount) return;
-
-        const offset = index * chunkSize;
+    async function worker() {
+      while (!failure) {
+        const idx = nextChunk++;
+        if (idx >= chunkCount) return;
+        const offset = idx * chunkSize;
         const end = Math.min(offset + chunkSize, enc.ciphertext.size);
         const form = new FormData();
         form.append("ticket", ticket);
-        form.append("chunk_index", index);
+        form.append("chunk_index", idx);
         form.append("chunk_data", enc.ciphertext.slice(offset, end), "chunk.bin");
-
         try {
-          const result = await postForm("/shares/upload/chunk/", form, e => {
+          const res = await postForm("/shares/upload/chunk/", form, (e) => {
             if (e.lengthComputable) {
-              uploadedBytes[index] = Math.min(end - offset, e.loaded);
-              updateUploadProgress();
+              uploadedBytes[idx] = Math.min(end - offset, e.loaded);
+              updatePct();
             }
-          });
-          if (!result.data || !result.data.ok) {
-            uploadFailure = { result };
+          }, onXhr);
+          if (!res.data || !res.data.ok) {
+            failure = { res };
             return;
           }
-          uploadedBytes[index] = end - offset;
-          updateUploadProgress();
-        } catch (error) {
-          uploadFailure = { error };
+          uploadedBytes[idx] = end - offset;
+          updatePct();
+        } catch (err) {
+          failure = { err };
         }
       }
     }
 
-    await Promise.all([
-      uploadWorker(),
-      uploadWorker(),
-      uploadWorker(),
-      uploadWorker(),
-      uploadWorker(),
-      uploadWorker(),
-    ]);
-    if (uploadFailure) {
-      if (uploadFailure.error) throw uploadFailure.error;
-      return uploadFailure.result;
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (failure) {
+      if (failure.err) throw failure.err;
+      return failure.res;
     }
 
     const completeForm = new FormData();
     completeForm.append("ticket", ticket);
-    return postForm("/shares/upload/complete/", completeForm);
+    return postForm("/shares/upload/complete/", completeForm, null, onXhr);
   }
 
-  function checkReady() {
-    if (!createBtn) return;
-    if (selectedType === "text") {
-      createBtn.disabled = !textArea || textArea.value.trim().length === 0;
-    } else {
-      createBtn.disabled = !selectedFile;
+  function createCard(displayName, sizeBytes, shareType) {
+    const badge = extBadge(displayName, shareType);
+    const card = document.createElement("div");
+    card.className = "file-q-card";
+    card.innerHTML = `
+      <div class="file-q-top">
+        <div class="file-q-badge ${badge.cls}">${escapeHtml(badge.label)}</div>
+        <div class="file-q-meta">
+          <div class="file-q-name" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</div>
+          <div class="file-q-status">
+            <span data-q-status>${fmt(sizeBytes)} &middot; Preparing&hellip;</span>
+            <span data-q-pct style="font-family:var(--mono);font-weight:700;"></span>
+          </div>
+          <div class="progress-track" data-q-track>
+            <div class="progress-fill indeterminate" data-q-fill></div>
+          </div>
+        </div>
+        <button type="button" class="file-q-action" data-q-action aria-label="Cancel or remove file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div data-q-slot></div>
+    `;
+    if (queueWrap) queueWrap.prepend(card);
+    return card;
+  }
+
+  async function processUpload(file, displayName, shareType) {
+    if (globalErrEl) globalErrEl.classList.add("hidden");
+
+    const id = "f_" + Math.random().toString(36).slice(2, 10);
+    const card = createCard(displayName, file.size, shareType);
+    const item = { id, status: "uploading", el: card, aborted: false, xhr: null };
+    items.push(item);
+    updateSummary();
+
+    const statusEl = card.querySelector("[data-q-status]");
+    const pctEl    = card.querySelector("[data-q-pct]");
+    const trackEl  = card.querySelector("[data-q-track]");
+    const fillEl   = card.querySelector("[data-q-fill]");
+    const actionEl = card.querySelector("[data-q-action]");
+    const slotEl   = card.querySelector("[data-q-slot]");
+
+    actionEl.addEventListener("click", () => {
+      if (item.status === "done") return;
+      item.aborted = true;
+      if (item.xhr) try { item.xhr.abort(); } catch (_) {}
+      const idx = items.indexOf(item);
+      if (idx >= 0) items.splice(idx, 1);
+      card.remove();
+      updateSummary();
+    });
+
+    function showCardError(msg, isQuota) {
+      item.status = "error";
+      trackEl.classList.add("hidden");
+      statusEl.textContent = `${fmt(file.size)} · Failed`;
+      pctEl.textContent = "";
+      actionEl.classList.add("err");
+      slotEl.innerHTML = `
+        <div class="file-q-error-box">
+          <span>${escapeHtml(msg)}</span>
+          ${isQuota ? `<a href="/accounts/register/" style="color:var(--accent);font-weight:800;white-space:nowrap;">Sign up &rarr;</a>` : ""}
+        </div>`;
+      updateSummary();
+    }
+
+    try {
+      const otp = uniqueOtp();
+      const otpHash = await AskMyCrypto.sha256hex(otp);
+      if (item.aborted) return;
+
+      statusEl.textContent = `${fmt(file.size)} · Encrypting…`;
+      let enc;
+      try {
+        enc = await AskMyCrypto.encryptFile(file, otp, ITERS);
+      } catch (err) {
+        showCardError("Encryption failed: " + err.message, false);
+        return;
+      }
+      if (item.aborted) return;
+
+      fillEl.classList.remove("indeterminate");
+      fillEl.style.width = "0%";
+      statusEl.textContent = `${fmt(file.size)} · Uploading…`;
+
+      const metadata = {
+        salt_b64: enc.saltB64,
+        iv_b64: enc.ivB64,
+        algorithm_version: enc.algorithmVersion,
+        original_filename: displayName,
+        share_type: shareType,
+        otp_hash: otpHash,
+      };
+
+      let uploadRes;
+      try {
+        uploadRes = await uploadCiphertext(
+          enc,
+          metadata,
+          (pct) => {
+            if (item.aborted) return;
+            fillEl.style.width = pct + "%";
+            pctEl.textContent = pct + "%";
+          },
+          (xhr) => { item.xhr = xhr; }
+        );
+      } catch (err) {
+        if (item.aborted) return;
+        showCardError(err.message || "Network error during upload.", false);
+        return;
+      }
+
+      if (item.aborted) return;
+
+      const { status, data } = uploadRes;
+      if (!data) {
+        showCardError("Unexpected server response.", false);
+        return;
+      }
+
+      if (status === 429 || data.error === "quota_exceeded") {
+        showCardError(mapError("quota_exceeded", data), true);
+        return;
+      }
+
+      if (!data.ok) {
+        showCardError(mapError(data.error, data), false);
+        return;
+      }
+
+      /* Success! Update quota chip & display UNIQUE OTP right below this file! */
+      item.status = "done";
+      if (quotaCountEl && typeof data.quota_remaining === "number") {
+        quotaCountEl.textContent = data.quota_remaining;
+      }
+      fillEl.style.width = "100%";
+      pctEl.textContent = "";
+      trackEl.classList.add("hidden");
+      statusEl.innerHTML = `${fmt(file.size)} &middot; <span style="color:var(--accent);font-weight:700;">Uploaded</span>${data.is_registered ? " &middot; Also emailed" : ""}`;
+      actionEl.classList.add("done");
+      actionEl.setAttribute("aria-label", "Uploaded");
+      actionEl.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+      const accessUrl = `${window.location.origin}/shares/access/`;
+      const formattedOtp = `${otp.slice(0, 3)} ${otp.slice(3)}`;
+      const waText = encodeURIComponent(`Your AskMyFile code for "${displayName}" is: ${otp}\nOpen: ${accessUrl}`);
+      const mailHref = `mailto:?subject=${encodeURIComponent("AskMyFile Access Code")}&body=${encodeURIComponent(`Your 6-digit code for "${displayName}" is: ${otp}\n\nUnlock here: ${accessUrl}`)}`;
+
+      slotEl.innerHTML = `
+        <div class="file-q-otp-row" aria-live="polite">
+          <div class="file-q-otp-info">
+            <span class="file-q-otp-tag">Unique OTP</span>
+            <span class="file-q-otp-code" aria-label="One-time password ${otp}">${formattedOtp}</span>
+          </div>
+          <div class="file-q-otp-actions">
+            <button type="button" class="copy-pill" data-copy-text="${otp}">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+            <div class="share-bloom">
+              <button type="button" class="copy-pill" data-bloom-trigger aria-label="Share options">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                Share
+              </button>
+              <div class="share-bloom-menu" role="menu">
+                <button type="button" class="share-bloom-item" title="Copy unlock link" data-copy-text="${accessUrl}">🔗</button>
+                <a class="share-bloom-item" title="Share on WhatsApp" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">💬</a>
+                <a class="share-bloom-item" title="Send via Email" href="${mailHref}">✉️</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      /* Send email copy for registered users too (bonus copy) */
+      if (data.channel === "email" && data.share_id) {
+        fetch("/shares/send-otp-email/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+          body: JSON.stringify({ otp, share_id: data.share_id }),
+        }).catch(() => {});
+      }
+
+      updateSummary();
+    } catch (err) {
+      showCardError("Unexpected error: " + err.message, false);
     }
   }
 
-  function applyShareType(type) {
-    selectedType  = type;
-    selectedFile  = null;
-    clearErr();
-    checkReady();
+  function handleFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    files.forEach((f) => {
+      const sType = inferShareType(f, selectedType);
+      processUpload(f, f.name, sType);
+    });
+    if (fileInput) fileInput.value = "";
+  }
 
+  function applyShareType(type) {
+    selectedType = type;
     const lbl = LABELS[type] || LABELS.file;
-    if (dropIconEl)  dropIconEl.textContent  = lbl.icon;
     if (dropTitleEl) dropTitleEl.textContent = lbl.title;
     if (dropSubEl)   dropSubEl.textContent   = lbl.sub;
 
     const hintEl = document.getElementById("shareTypeHint");
     const hints = {
-      file:       "PDF, Word, Excel, PowerPoint, TXT, CSV, and more",
-      folder:     "ZIP, RAR, 7Z, TAR, GZ — folder archives only",
-      multimedia: "Images (JPG, PNG, GIF, WebP…) and Videos (MP4, MOV, WebM…)",
-      movie:      "🎬 Subscription required · MP4, MKV, AVI, MOV, WMV…",
-      text:       "Type any message — it will be encrypted before sending",
+      file:       "Drop one or multiple files at once · each gets its own unique OTP",
+      folder:     "ZIP, RAR, 7Z, TAR, GZ — drop multiple archives anytime",
+      multimedia: "Images & Videos — each file gets a unique 6-digit OTP",
+      movie:      "Subscription required · MP4, MKV, AVI, MOV, WMV",
+      text:       "Write a secret message — encrypted right in your browser",
     };
-    if (hintEl) {
-      hintEl.textContent = hints[type] || "";
-      hintEl.style.color = type === "movie" ? "var(--orange)" : "var(--text-dim)";
-    }
+    if (hintEl) hintEl.textContent = hints[type] || "";
 
     const isText = type === "text";
-
-    if (dropZone) {
-      dropZone.style.display = isText ? "none" : "";
-      dropZone.style.borderColor = type === "movie" ? "rgba(232,95,77,0.4)" : "";
-    }
+    if (dropZone) dropZone.style.display = isText ? "none" : "";
     if (textAreaWrap) textAreaWrap.style.display = isText ? "" : "none";
-    if (fileInfo) fileInfo.classList.add("hidden");
-    if (fileInput) { fileInput.value = ""; fileInput.accept = ACCEPT[type] || ""; }
+    if (fileInput) {
+      fileInput.value = "";
+      fileInput.accept = ACCEPT[type] || "";
+    }
   }
 
-  document.querySelectorAll(".channel-pill[data-sharetype]").forEach(pill => {
+  /* Share-type pills */
+  document.querySelectorAll(".channel-pill[data-sharetype]").forEach((pill) => {
     pill.addEventListener("click", () => {
-      document.querySelectorAll(".channel-pill[data-sharetype]").forEach(p => {
-        p.classList.remove("active"); p.setAttribute("aria-pressed", "false");
+      document.querySelectorAll(".channel-pill[data-sharetype]").forEach((p) => {
+        p.classList.remove("active");
+        p.setAttribute("aria-pressed", "false");
       });
       pill.classList.add("active");
       pill.setAttribute("aria-pressed", "true");
@@ -242,198 +473,66 @@
     });
   });
 
-  if (textArea) {
-    textArea.addEventListener("input", checkReady);
+  /* Dropzone events */
+  if (fileInput) {
+    fileInput.addEventListener("change", () => handleFiles(fileInput.files));
   }
-
-  function handleFile(file) {
-    if (!file) return;
-    selectedFile = file;
-    if (fileInfo)   fileInfo.classList.remove("hidden");
-    if (fileNameEl) fileNameEl.textContent = file.name;
-    if (fileSizeEl) fileSizeEl.textContent = fmt(file.size);
-    clearErr();
-    checkReady();
-  }
-
-  if (fileInput) fileInput.addEventListener("change", () => handleFile(fileInput.files[0]));
-
   if (dropZone) {
-    dropZone.addEventListener("keydown", e => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput && fileInput.click(); }
+    dropZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput && fileInput.click();
+      }
     });
-    dropZone.addEventListener("dragover",  e => { e.preventDefault(); dropZone.classList.add("drag-over"); });
-    dropZone.addEventListener("dragleave", ()  => dropZone.classList.remove("drag-over"));
-    dropZone.addEventListener("drop", e => {
-      e.preventDefault(); dropZone.classList.remove("drag-over");
-      const f = e.dataTransfer.files[0];
-      if (f) {
-        if (fileInput) { const dt = new DataTransfer(); dt.items.add(f); fileInput.files = dt.files; }
-        handleFile(f);
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("drag-over");
+      if (dropTitleEl) dropTitleEl.textContent = "Release to upload";
+    });
+    dropZone.addEventListener("dragleave", (e) => {
+      if (dropZone.contains(e.relatedTarget)) return;
+      dropZone.classList.remove("drag-over");
+      const lbl = LABELS[selectedType] || LABELS.file;
+      if (dropTitleEl) dropTitleEl.textContent = lbl.title;
+    });
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("drag-over");
+      const lbl = LABELS[selectedType] || LABELS.file;
+      if (dropTitleEl) dropTitleEl.textContent = lbl.title;
+      handleFiles(e.dataTransfer.files);
+    });
+  }
+
+  /* Text message share */
+  if (textArea && textSendBtn) {
+    textArea.addEventListener("input", () => {
+      textSendBtn.disabled = textArea.value.trim().length === 0;
+    });
+    textSendBtn.addEventListener("click", () => {
+      const content = textArea.value.trim();
+      if (!content) return;
+      const bytes = new TextEncoder().encode(content);
+      const file = new File([bytes], "secret-message.txt", { type: "text/plain" });
+      textArea.value = "";
+      textSendBtn.disabled = true;
+      processUpload(file, "Text message", "text");
+    });
+  }
+
+  /* Done button — clear completed visual state or scroll smoothly */
+  if (doneBtn) {
+    doneBtn.addEventListener("click", () => {
+      if (items.length === 0) return;
+      const hasDone = items.some((it) => it.status === "done");
+      if (hasDone) {
+        doneBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Saved — ready for more`;
+        setTimeout(updateSummary, 1800);
       }
     });
   }
 
   const activePill = document.querySelector(".channel-pill.active[data-sharetype]");
-  if (activePill) applyShareType(activePill.dataset.sharetype);
-  else applyShareType("file");
-
-  if (createBtn) {
-    createBtn.addEventListener("click", async () => {
-      clearErr();
-
-      const shareType = selectedType;
-
-      let fileToEncrypt;
-      let displayName;
-
-      if (shareType === "text") {
-        const textContent = textArea ? textArea.value.trim() : "";
-        if (!textContent) { showErr("Please enter some text to share."); return; }
-        const textBytes = new TextEncoder().encode(textContent);
-        fileToEncrypt = new File([textBytes], "message.txt", { type: "text/plain" });
-        displayName   = "Text message";
-      } else {
-        if (!selectedFile) { showErr("Please select a file first."); return; }
-        fileToEncrypt = selectedFile;
-        displayName   = selectedFile.name;
-      }
-
-      createBtn.disabled = true;
-
-      try {
-        const otp     = Array.from(crypto.getRandomValues(new Uint8Array(6))).map(b => b % 10).join("");
-        const otpHash = await AskMyCrypto.sha256hex(otp);
-
-        setProgress("Encrypting…");
-        if (progressFill) progressFill.classList.add("indeterminate");
-
-        let enc;
-        try {
-          enc = await AskMyCrypto.encryptFile(fileToEncrypt, otp, ITERS);
-        } catch (err) {
-          hideProgress(); showErr("Encryption failed: " + err.message);
-          createBtn.disabled = false; return;
-        }
-
-        const metadata = {
-          salt_b64: enc.saltB64,
-          iv_b64: enc.ivB64,
-          algorithm_version: enc.algorithmVersion,
-          original_filename: displayName,
-          share_type: shareType,
-          otp_hash: otpHash,
-        };
-
-        setProgressPct("Uploading… 0%", 0);
-
-        let uploadResult;
-        try {
-          uploadResult = await uploadCiphertext(enc, metadata);
-        } catch (uploadErr) {
-          hideProgress(); showErr(uploadErr.message || "Upload failed.");
-          createBtn.disabled = false; return;
-        }
-
-        hideProgress();
-        const { status, data } = uploadResult;
-        if (!data) { showErr("Unexpected server response."); createBtn.disabled = false; return; }
-
-        if (status === 429 && data.error === "quota_exceeded") {
-          showErr("Daily limit reached. Sign in or upgrade your plan.");
-          createBtn.disabled = false; return;
-        }
-
-        if (!data.ok) {
-          const MAP = {
-            file_too_large:             "File exceeds the allowed size limit.",
-            movie_requires_subscription:"🎬 Movie sharing requires a paid subscription.",
-            movie_too_large:            `🎬 Movie exceeds your plan's limit (${data.limit_gb || "?"}GB).`,
-            upload_expired:             "Upload session expired. Please start again.",
-            missing_file:               "No file received by server.",
-            missing_crypto_params:      "Encryption params missing — please try again.",
-            missing_otp_hash:           "OTP hash missing — please try again.",
-            unverified_account:         "Please complete account verification first.",
-            movie_requires_account:     "You must be signed in to share movies.",
-          };
-          showErr(MAP[data.error] || ("Error: " + (data.error || "unknown")));
-          createBtn.disabled = false; return;
-        }
-
-        if (uploadArea)  uploadArea.classList.add("hidden");
-        if (resultArea)  resultArea.classList.remove("hidden");
-
-        const isRegistered = data.is_registered === true;
-
-        if (isRegistered) {
-          if (otpRevealEl)    otpRevealEl.style.display    = "none";
-          if (emailSentMsgEl) emailSentMsgEl.style.display = "";
-          if (channelMsgEl)   channelMsgEl.textContent     = "";
-        } else {
-          if (otpRevealEl)    otpRevealEl.style.display    = "";
-          if (emailSentMsgEl) emailSentMsgEl.style.display = "none";
-          if (otpCodeEl)      otpCodeEl.textContent        = otp;
-          if (channelMsgEl)   channelMsgEl.textContent     = "👆 Share this 6-digit code with your recipient privately.";
-        }
-
-        if (data.channel === "email" && data.share_id) {
-          fetch("/shares/send-otp-email/", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
-            body: JSON.stringify({ otp, share_id: data.share_id }),
-          }).catch(() => {});
-        }
-
-        if (data.guest_quota_hit) {
-          if (overlayOtp) overlayOtp.textContent = otp;
-          if (guestOverlay) {
-            guestOverlay.classList.remove("hidden");
-            const first = guestOverlay.querySelector("a,button,input");
-            if (first) first.focus();
-          }
-        }
-
-      } catch (err) {
-        hideProgress(); showErr("Unexpected error: " + err.message);
-        createBtn.disabled = false;
-      }
-    });
-  }
-
-  if (shareAnotherBtn) {
-    shareAnotherBtn.addEventListener("click", () => {
-      selectedFile = null;
-      if (uploadArea)  uploadArea.classList.remove("hidden");
-      if (resultArea)  resultArea.classList.add("hidden");
-      if (fileInfo)    fileInfo.classList.add("hidden");
-      if (fileInput)   fileInput.value = "";
-      if (textArea)    textArea.value  = "";
-      clearErr();
-      if (createBtn) createBtn.disabled = true;
-      const first = document.querySelector(".channel-pill[data-sharetype]");
-      if (first) first.click();
-    });
-  }
-
-  if (guestOverlay) {
-    document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && !guestOverlay.classList.contains("hidden")) {
-        e.preventDefault(); e.stopImmediatePropagation();
-      }
-    });
-    guestOverlay.addEventListener("click", e => {
-      if (e.target === guestOverlay) {
-        e.stopPropagation();
-        (guestOverlay.querySelector("a,button") || guestOverlay).focus();
-      }
-    });
-    guestOverlay.addEventListener("keydown", e => {
-      if (e.key !== "Tab") return;
-      const els = [...guestOverlay.querySelectorAll('a[href],button:not([disabled]),input,[tabindex]:not([tabindex="-1"])')];
-      if (!els.length) return;
-      if (e.shiftKey && document.activeElement === els[0]) { e.preventDefault(); els[els.length-1].focus(); }
-      else if (!e.shiftKey && document.activeElement === els[els.length-1]) { e.preventDefault(); els[0].focus(); }
-    });
-  }
-
+  applyShareType(activePill ? activePill.dataset.sharetype : "file");
+  updateSummary();
 })();

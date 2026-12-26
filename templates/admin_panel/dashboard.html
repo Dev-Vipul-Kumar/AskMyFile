@@ -1,169 +1,361 @@
 {% extends "admin_panel/base_admin.html" %}
 {% load static %}
 {% block title %}Dashboard{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
+{% block page_title %}Overview{% endblock %}
+
+{% block topbar_actions %}
+  <div class="seg-pills" role="group" aria-label="Time range">
+    <a href="?range=7d"  class="seg-pill {% if range_key == '7d' %}active{% endif %}">7d</a>
+    <a href="?range=30d" class="seg-pill {% if range_key == '30d' %}active{% endif %}">30d</a>
+    <a href="?range=90d" class="seg-pill {% if range_key == '90d' %}active{% endif %}">90d</a>
+  </div>
+  <a href="{% url 'admin_panel:admin_share' %}" class="btn btn-primary btn-sm">+ Share File</a>
+{% endblock %}
 
 {% block content %}
 
-<!-- Stat strip -->
-<div class="stat-grid">
-  <div class="stat-card">
-    <span class="stat-icon">👥</span>
-    <div class="stat-value">{{ total_users }}</div>
-    <div class="stat-label">Total Users</div>
-    <div class="stat-change">+{{ new_today }} today</div>
+<!-- Greeting header (Video 5) -->
+<div class="flex-between flex-wrap gap-1 mb-2">
+  <div>
+    <h1 style="font-size:1.65rem;">{{ greeting }}, {{ request.user.full_name }}</h1>
+    <p class="text-muted" style="font-size:0.84rem;margin-top:0.15rem;">
+      {{ today_date }} &middot; {{ shares_today }} share{{ shares_today|pluralize }} today &middot; {{ active_shares }} active link{{ active_shares|pluralize }}
+    </p>
   </div>
-  <div class="stat-card">
-    <span class="stat-icon">✅</span>
-    <div class="stat-value">{{ verified_users }}</div>
-    <div class="stat-label">Verified</div>
-  </div>
-  <div class="stat-card">
-    <span class="stat-icon">📁</span>
-    <div class="stat-value">{{ total_shares }}</div>
-    <div class="stat-label">Total Shares</div>
-    <div class="stat-change">{{ shares_today }} today</div>
-  </div>
-  <div class="stat-card">
-    <span class="stat-icon">🔗</span>
-    <div class="stat-value">{{ active_shares }}</div>
-    <div class="stat-label">Active Shares</div>
-  </div>
-  <div class="stat-card">
-    <span class="stat-icon">💳</span>
-    <div class="stat-value">{{ active_subs }}</div>
-    <div class="stat-label">Active Subs</div>
-  </div>
-  <div class="stat-card">
-    <span class="stat-icon">💾</span>
-    <div class="stat-value">{{ total_bytes_mb }}</div>
-    <div class="stat-label">MB Stored</div>
-  </div>
+  <a href="{% url 'admin_panel:users' %}" class="btn btn-ghost btn-sm">Manage Users &rarr;</a>
 </div>
 
-<!-- Chart + share types -->
-<div style="display:grid;grid-template-columns:2fr 1fr;gap:0.75rem;margin-bottom:1rem;" class="responsive-grid-1">
-
-  <div class="admin-section">
-    <div class="admin-section-header">
-      <span class="admin-section-title">📈 Shares — last 7 days</span>
-    </div>
-    <canvas id="sharesChart" height="90" style="width:100%;"></canvas>
-  </div>
-
-  <div class="admin-section">
-    <div class="admin-section-header">
-      <span class="admin-section-title">📂 Share Types</span>
-    </div>
-    {% for stype, count in type_counts.items %}
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid rgba(255,255,255,0.05);">
-      <span style="font-size:0.82rem;color:rgba(255,255,255,0.5);">
-        {% if stype == 'file' %}📄 File{% elif stype == 'folder' %}📁 Folder{% elif stype == 'multimedia' %}🖼 Multimedia{% elif stype == 'movie' %}🎬 Movie{% elif stype == 'text' %}✏️ Text{% else %}📝 {{ stype }}{% endif %}
+<!-- Row 1: 4 KPI Cards with Real Sparklines (Video 5) -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">
+        <span class="kpi-icon" style="background:var(--accent-soft);color:var(--accent);">📁</span>
+        Total Shares
       </span>
-      <strong style="color:var(--admin-accent);">{{ count }}</strong>
+      <span class="kpi-delta">+{{ shares_today }} today</span>
     </div>
-    {% empty %}
-    <p style="color:rgba(255,255,255,0.3);font-size:0.78rem;padding:1rem 0;">No shares yet.</p>
-    {% endfor %}
-    <div style="margin-top:0.75rem;">
-      <a href="{% url 'admin_panel:admin_share' %}" class="btn btn-primary btn-full btn-sm">
-        ⬆ Share a File (Admin)
-      </a>
+    <div class="kpi-value">{{ total_shares }}</div>
+    <div class="kpi-sub">{{ active_shares }} currently active</div>
+    <svg class="kpi-spark" data-spark="{{ spark_shares }}" data-color="#5B5CE6" viewBox="0 0 180 34" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">
+        <span class="kpi-icon" style="background:var(--blue-soft);color:var(--blue);">👥</span>
+        Total Users
+      </span>
+      <span class="kpi-delta">+{{ new_today }} today</span>
+    </div>
+    <div class="kpi-value">{{ total_users }}</div>
+    <div class="kpi-sub">{{ verified_pct }}% email verified</div>
+    <svg class="kpi-spark" data-spark="{{ spark_users }}" data-color="#2563EB" viewBox="0 0 180 34" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">
+        <span class="kpi-icon" style="background:var(--green-soft);color:var(--green);">⬇</span>
+        Downloads
+      </span>
+      <span class="kpi-delta">{{ active_subs }} subs</span>
+    </div>
+    <div class="kpi-value">{{ total_downloads }}</div>
+    <div class="kpi-sub">Total encrypted fetches</div>
+    <svg class="kpi-spark" data-spark="{{ spark_shares }}" data-color="#16A34A" viewBox="0 0 180 34" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">
+        <span class="kpi-icon" style="background:var(--rose-soft);color:var(--rose);">💾</span>
+        Storage Used
+      </span>
+      <span class="kpi-delta">₹{{ revenue_approx|floatformat:0 }}</span>
+    </div>
+    <div class="kpi-value">{{ total_bytes_mb }} <span style="font-size:0.95rem;color:var(--text-muted);font-weight:700;">MB</span></div>
+    <div class="kpi-sub">Avg {{ avg_size_mb }} MB / file</div>
+    <svg class="kpi-spark" data-spark="{{ spark_bytes }}" data-color="#E13C73" viewBox="0 0 180 34" preserveAspectRatio="none"></svg>
+  </div>
+</div>
+
+<!-- Row 2: Main Interactive Area Chart + "Today" Ring Gauge Card (Video 5) -->
+<div class="dash-mid-grid">
+
+  <div class="admin-section" style="margin-bottom:0;">
+    <div class="admin-section-header">
+      <div>
+        <div class="admin-section-title" id="mainChartTitle">Activity Overview</div>
+        <div class="admin-section-sub">Last {{ range_key }} &middot; by day</div>
+      </div>
+      <div class="seg-pills" role="tablist" aria-label="Chart metric">
+        <button type="button" class="seg-pill active" data-metric="shares">Shares</button>
+        <button type="button" class="seg-pill" data-metric="users">Users</button>
+        <button type="button" class="seg-pill" data-metric="storage">Storage (MB)</button>
+      </div>
+    </div>
+
+    <div style="position:relative;width:100%;height:230px;">
+      <svg id="mainAreaSvg" viewBox="0 0 720 220" style="width:100%;height:100%;overflow:visible;" preserveAspectRatio="none"></svg>
+      <div id="chartTooltip" style="display:none;position:absolute;pointer-events:none;background:var(--surface-elev);border:1px solid var(--edge);box-shadow:var(--neu-raised);padding:0.42rem 0.7rem;border-radius:10px;font-size:0.74rem;font-weight:700;color:var(--text);z-index:5;"></div>
+    </div>
+  </div>
+
+  <!-- Right: Today Ring Gauge Panel (Video 5) -->
+  <div class="admin-section" style="margin-bottom:0;display:flex;flex-direction:column;">
+    <div class="admin-section-header" style="margin-bottom:0.4rem;">
+      <div>
+        <div class="admin-section-title">Today</div>
+        <div class="admin-section-sub">{{ today_date }}</div>
+      </div>
+      <span class="live-dot">Live</span>
+    </div>
+
+    <div class="today-ring-layout">
+      <svg class="today-ring-svg" viewBox="0 0 112 112" aria-label="Active share rate {{ active_rate_pct }}%">
+        <circle cx="56" cy="56" r="44" fill="none" stroke="var(--surface-in)" stroke-width="11"/>
+        <circle id="todayRingFill" cx="56" cy="56" r="44" fill="none" stroke="var(--accent)" stroke-width="11"
+                stroke-linecap="round" transform="rotate(-90 56 56)"
+                stroke-dasharray="276.46" stroke-dashoffset="276.46"
+                style="transition:stroke-dashoffset 0.9s var(--ease);"/>
+        <text x="56" y="54" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800">{{ active_rate_pct }}%</text>
+        <text x="56" y="69" text-anchor="middle" fill="var(--text-dim)" font-size="9" font-weight="700">ACTIVE RATE</text>
+      </svg>
+
+      <div class="today-stats">
+        <div class="today-stat-row"><span>Shares today</span><strong>{{ shares_today }}</strong></div>
+        <div class="today-stat-row"><span>New users</span><strong>{{ new_today }}</strong></div>
+        <div class="today-stat-row"><span>Active subs</span><strong>{{ active_subs }}</strong></div>
+        <div class="today-stat-row"><span>Downloads</span><strong>{{ total_downloads }}</strong></div>
+      </div>
+    </div>
+
+    <div class="text-dim" style="font-size:0.68rem;font-weight:700;margin-top:auto;">Last 7 days volume</div>
+    <div class="mini-bars">
+      {% for b in mini_bars %}
+      <div class="mini-bar-col" title="{{ b.label }}: {{ b.count }} shares">
+        <div class="mini-bar" style="height:{{ b.pct }}%;"></div>
+        <span class="mini-bar-lbl">{{ b.label }}</span>
+      </div>
+      {% endfor %}
     </div>
   </div>
 </div>
 
-<!-- Recent users + shares -->
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;" class="responsive-grid-1">
+<!-- Row 3: 3-Column Bottom Cards (Video 5) -->
+<div class="dash-bot-grid">
 
-  <div class="admin-section">
+  <!-- Recent Shares -->
+  <div class="admin-section" style="margin-bottom:0;">
     <div class="admin-section-header">
-      <span class="admin-section-title">👥 Recent Users</span>
-      <a href="{% url 'admin_panel:users' %}" class="btn btn-ghost btn-sm">View all →</a>
+      <div>
+        <div class="admin-section-title">Recent shares</div>
+        <div class="admin-section-sub">Latest encrypted uploads</div>
+      </div>
+      <a href="{% url 'admin_panel:shares' %}" class="btn btn-ghost btn-sm">View all</a>
     </div>
     <div class="admin-table-wrap">
       <table class="admin-table">
-        <thead><tr><th>Email</th><th>Verified</th><th>Joined</th></tr></thead>
-        <tbody>
-          {% for u in recent_users %}
-          <tr>
-            <td><a href="{% url 'admin_panel:user_detail' u.id %}" class="cell-email">{{ u.email }}</a></td>
-            <td>{% if u.is_fully_verified %}<span class="chip-ok">✓</span>{% else %}<span class="chip-no">✗</span>{% endif %}</td>
-            <td style="font-size:0.72rem;color:rgba(255,255,255,0.3);">{{ u.created_at|date:"M d" }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="admin-section">
-    <div class="admin-section-header">
-      <span class="admin-section-title">📁 Recent Shares</span>
-      <a href="{% url 'admin_panel:shares' %}" class="btn btn-ghost btn-sm">View all →</a>
-    </div>
-    <div class="admin-table-wrap">
-      <table class="admin-table">
-        <thead><tr><th>Name</th><th>Type</th><th>Status</th></tr></thead>
+        <thead><tr><th>File</th><th>Owner</th><th>Size</th><th>Status</th></tr></thead>
         <tbody>
           {% for s in recent_shares %}
           <tr>
-            <td><strong>{{ s.original_filename|default:"—"|truncatechars:28 }}</strong></td>
-            <td style="font-size:0.72rem;color:rgba(255,255,255,0.35);">{{ s.share_type }}</td>
+            <td><strong>{{ s.original_filename|default:"unnamed"|truncatechars:22 }}</strong></td>
+            <td>
+              {% if s.owner_user %}
+                <a href="{% url 'admin_panel:user_detail' s.owner_user.id %}" class="cell-email">{{ s.owner_user.full_name|truncatechars:14 }}</a>
+              {% else %}
+                <span class="text-dim" style="font-size:0.75rem;">Guest</span>
+              {% endif %}
+            </td>
+            <td class="cell-mono">{{ s.ciphertext_size|filesizeformat }}</td>
             <td><span class="status-badge status-{{ s.status }}">{{ s.status }}</span></td>
           </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center text-muted" style="padding:1.75rem;">No shares yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
 
+  <!-- Share Type Breakdown -->
+  <div class="admin-section" style="margin-bottom:0;">
+    <div class="admin-section-header">
+      <div>
+        <div class="admin-section-title">Shares by type</div>
+        <div class="admin-section-sub">Distribution across formats</div>
+      </div>
+    </div>
+    <div class="breakdown-list">
+      {% for t in type_breakdown %}
+      <div>
+        <div class="breakdown-row-top">
+          <span>{{ t.label }} <span class="text-dim" style="font-weight:600;">({{ t.count }})</span></span>
+          <span style="font-family:var(--mono);">{{ t.pct }}%</span>
+        </div>
+        <div class="breakdown-track">
+          <div class="breakdown-fill" style="width:{{ t.pct }}%;background:{{ t.color }};"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Security & System Summary -->
+  <div class="admin-section" style="margin-bottom:0;">
+    <div class="admin-section-header">
+      <div>
+        <div class="admin-section-title">Encryption health</div>
+        <div class="admin-section-sub">Zero-knowledge status</div>
+      </div>
+      <span class="chip-ok">AES-256</span>
+    </div>
+
+    <div class="neu-inset" style="padding:0.9rem 1rem;margin-bottom:0.85rem;">
+      <div style="font-size:1.5rem;font-weight:800;font-family:var(--mono);color:var(--accent);">100%</div>
+      <div class="text-muted" style="font-size:0.74rem;">Shares client-encrypted with unique hashed OTPs</div>
+    </div>
+
+    <div class="today-stats" style="margin-bottom:1rem;">
+      <div class="today-stat-row"><span>Cipher</span><strong>AES-GCM-256</strong></div>
+      <div class="today-stat-row"><span>PBKDF2 iters</span><strong>{{ pbkdf2_iterations }}</strong></div>
+      <div class="today-stat-row"><span>Verified users</span><strong>{{ verified_users }}/{{ total_users }}</strong></div>
+      <div class="today-stat-row"><span>Est. MRR</span><strong>₹{{ revenue_approx|floatformat:0 }}</strong></div>
+    </div>
+
+    <a href="{% url 'admin_panel:plans' %}" class="btn btn-ghost btn-full btn-sm">Manage Plans &amp; Pricing</a>
+  </div>
+
 </div>
 
-<style>
-  @media(max-width:900px){ .responsive-grid-1{ grid-template-columns:1fr !important; } }
-</style>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-(function(){
+(function () {
   const labels = {{ chart_labels|safe }};
-  const data   = {{ chart_data|safe }};
-  const canvas = document.getElementById("sharesChart");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const W = canvas.parentElement.offsetWidth || 400;
-  canvas.width  = W;
-  const H = 90;
-  canvas.height = H;
-  const max = Math.max(...data, 1);
-  const barW = (W - 20) / data.length;
-  const finalHeights = data.map(v => ((v / max) * (H - 30)) || 3);
-  let progress = 0;
-  function drawFrame() {
-    ctx.clearRect(0, 0, W, H);
-    data.forEach((v, i) => {
-      const x  = 10 + i * barW + barW * 0.12;
-      const bw = barW * 0.76;
-      const bh = finalHeights[i] * Math.min(progress, 1);
-      const y  = H - 20 - bh;
-      const grad = ctx.createLinearGradient(0, y, 0, H - 20);
-      grad.addColorStop(0, "rgba(0,255,136,0.8)");
-      grad.addColorStop(1, "rgba(0,136,255,0.3)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, [3,3,0,0]);
-      else ctx.rect(x, y, bw, bh);
-      ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.25)";
-      ctx.font = "9px 'Inter',sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(labels[i] ? labels[i].slice(-5) : "", x + bw/2, H - 4);
+  const series = {
+    shares:  { data: {{ chart_data|safe }},   color: "#5B5CE6", label: "Shares" },
+    users:   { data: {{ users_series|safe }}, color: "#2563EB", label: "Users" },
+    storage: { data: {{ bytes_series|safe }}, color: "#E13C73", label: "MB Stored" },
+  };
+
+  /* Animate Today radial ring */
+  requestAnimationFrame(() => {
+    const ring = document.getElementById("todayRingFill");
+    if (ring) {
+      const pct = {{ active_rate_pct }};
+      ring.style.strokeDashoffset = String(276.46 * (1 - Math.min(100, Math.max(0, pct)) / 100));
+    }
+  });
+
+  /* Sparklines */
+  document.querySelectorAll(".kpi-spark").forEach(svg => {
+    let vals = [];
+    try { vals = JSON.parse(svg.dataset.spark || "[]"); } catch (_) {}
+    if (!vals.length) vals = [0, 0];
+    const color = svg.dataset.color || "#5B5CE6";
+    const max = Math.max(...vals, 1);
+    const W = 180, H = 34, pad = 4;
+    const pts = vals.map((v, i) => {
+      const x = vals.length === 1 ? W / 2 : (i / (vals.length - 1)) * (W - pad * 2) + pad;
+      const y = H - pad - ((v / max) * (H - pad * 2));
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    svg.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
+  });
+
+  /* Main Area Chart */
+  const svg = document.getElementById("mainAreaSvg");
+  const tooltip = document.getElementById("chartTooltip");
+  if (!svg) return;
+
+  function renderChart(key) {
+    const cfg = series[key] || series.shares;
+    const data = cfg.data;
+    const W = 720, H = 220, padL = 32, padR = 14, padT = 14, padB = 28;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const max = Math.max(...data, 1);
+
+    const coords = data.map((v, i) => ({
+      x: data.length <= 1 ? padL + plotW / 2 : padL + (i / (data.length - 1)) * plotW,
+      y: padT + plotH - (v / max) * plotH,
+      v,
+      lbl: labels[i] || "",
+    }));
+
+    const linePath = coords.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+    const gridLines = [0, 0.5, 1].map(f => {
+      const y = padT + plotH * (1 - f);
+      const val = Math.round(max * f);
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border-soft)" stroke-dasharray="4 4"/>
+              <text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="var(--text-dim)" font-size="10" font-weight="600">${val}</text>`;
+    }).join("");
+
+    const step = Math.max(1, Math.floor(coords.length / 6));
+    const xLabels = coords.filter((_, i) => i % step === 0 || i === coords.length - 1).map(p =>
+      `<text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--text-dim)" font-size="10" font-weight="600">${p.lbl}</text>`
+    ).join("");
+
+    const dots = coords.map((p, i) =>
+      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="8" fill="transparent" data-idx="${i}" style="cursor:pointer;"/>`
+    ).join("");
+
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.0"/>
+        </linearGradient>
+      </defs>
+      ${gridLines}
+      <path d="${areaPath}" fill="url(#areaGrad)" opacity="0" style="transition:opacity 0.6s ease;" id="chartAreaFill"/>
+      <path d="${linePath}" fill="none" stroke="${cfg.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" id="chartLinePath"/>
+      ${xLabels}
+      ${dots}
+    `;
+
+    /* Smooth SVG line draw-in + area fade-in */
+    const lPath = svg.querySelector("#chartLinePath");
+    const aFill = svg.querySelector("#chartAreaFill");
+    if (lPath && typeof lPath.getTotalLength === "function") {
+      const len = lPath.getTotalLength();
+      lPath.style.strokeDasharray = `${len}`;
+      lPath.style.strokeDashoffset = `${len}`;
+      requestAnimationFrame(() => {
+        lPath.style.transition = "stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1)";
+        lPath.style.strokeDashoffset = "0";
+        if (aFill) aFill.style.opacity = "1";
+      });
+    } else if (aFill) {
+      aFill.style.opacity = "1";
+    }
+
+    svg.querySelectorAll("circle[data-idx]").forEach(c => {
+      c.addEventListener("mouseenter", () => {
+        const p = coords[Number(c.dataset.idx)];
+        tooltip.textContent = `${p.lbl}: ${p.v} ${cfg.label}`;
+        tooltip.style.display = "block";
+        tooltip.style.left = `${Math.min(78, (p.x / W) * 100)}%`;
+        tooltip.style.top = `${Math.max(4, (p.y / H) * 100 - 18)}%`;
+      });
+      c.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
     });
-    if (progress < 1) { progress += 0.04; requestAnimationFrame(drawFrame); }
   }
-  requestAnimationFrame(drawFrame);
+
+  document.querySelectorAll("[data-metric]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-metric]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderChart(btn.dataset.metric);
+    });
+  });
+
+  renderChart("shares");
 })();
 </script>
 {% endblock %}

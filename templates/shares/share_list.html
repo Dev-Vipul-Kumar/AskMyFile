@@ -1,51 +1,88 @@
 {% extends "base.html" %}
 {% block title %}My Shares – AskMyFile{% endblock %}
 {% block content %}
-<section style="padding:1rem 1.25rem;">
-  <div class="flex-between mb-1" style="flex-wrap:wrap;gap:0.5rem;">
-    <h1 style="font-size:1.3rem;color:var(--text);">My Shares</h1>
-    <a href="{% url 'core:home' %}" class="btn btn-primary btn-sm">+ New Share</a>
-  </div>
+<section class="section" style="padding-top:1.75rem;">
+  <div class="container" style="max-width:860px;">
 
-  {% if shares %}
-  <div class="share-list">
-    {% for share in shares %}
-    <div class="share-item glass-card fade-in" style="padding:0.6rem 0.85rem;animation-delay:{{ forloop.counter0 }}0ms;">
-      <div class="share-item-meta">
-        <div class="flex gap-1" style="align-items:center;flex-wrap:wrap;margin-bottom:0.15rem;">
-          <span class="status-badge status-{{ share.status }}">{{ share.status|title }}</span>
-          <span class="text-dim">{{ share.created_at|date:"M d, Y · H:i" }}</span>
-        </div>
-        <div class="share-item-name">
-          {% if share.original_filename %}{{ share.original_filename }}{% else %}<em style="color:var(--text-dim);">unnamed</em>{% endif %}
-        </div>
-        <div class="share-item-info">
-          {{ share.ciphertext_size|filesizeformat }} &middot;
-          {{ share.download_count }} download{{ share.download_count|pluralize }} &middot;
-          expires {{ share.expires_at|date:"M d, Y H:i" }} &middot;
-          {{ share.algorithm_version }}
-        </div>
+    <div class="flex-between flex-wrap gap-1 mb-2">
+      <div>
+        <h1 style="font-size:1.6rem;">My Shares</h1>
+        <p class="text-muted" style="font-size:0.86rem;">Manage your encrypted shares and revoke active links anytime.</p>
       </div>
-      <div class="share-item-actions">
-        {% if share.status == 'active' %}
-        <form method="post" action="{% url 'shares:revoke' share.id %}">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-danger btn-sm"
-                  onclick="return confirm('Revoke this share? Recipients will no longer be able to access it.')">
-            Revoke
-          </button>
-        </form>
-        {% endif %}
-      </div>
+      <a href="{% url 'core:home' %}" class="btn btn-primary btn-sm">+ Upload Files</a>
     </div>
-    {% endfor %}
+
+    {% if shares %}
+    <!-- Video 7: Live Search Pill -->
+    <div class="live-search-wrap mb-2">
+      <span class="live-search-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </span>
+      <input type="text" class="live-search-input" id="shareSearchInput" placeholder="Search your shares by name, type, or status…" autocomplete="off" />
+      <span class="live-search-badge" id="shareSearchBadge">0 matches</span>
+    </div>
+
+    <div class="share-list" id="myShareList">
+      {% for share in shares %}
+      <div class="share-item" data-share-search="{{ share.original_filename|default:'unnamed'|lower }} {{ share.share_type|lower }} {{ share.status|lower }}">
+        <div class="share-item-meta">
+          <div class="flex gap-1" style="margin-bottom:0.2rem;flex-wrap:wrap;">
+            <span class="status-badge status-{{ share.status }}">{{ share.status }}</span>
+            <span class="text-dim" style="font-size:0.74rem;">{{ share.share_type|title }} &middot; {{ share.created_at|date:"M d, Y · H:i" }}</span>
+          </div>
+          <div class="share-item-name">{{ share.original_filename|default:"unnamed file" }}</div>
+          <div class="share-item-info">
+            {{ share.ciphertext_size|filesizeformat }} &middot;
+            {{ share.download_count }} download{{ share.download_count|pluralize }} &middot;
+            expires {{ share.expires_at|date:"M d, Y H:i" }} &middot;
+            {{ share.algorithm_version }}
+          </div>
+        </div>
+        <div class="share-item-actions">
+          {% if share.status == 'active' %}
+          <form method="post" action="{% url 'shares:revoke' share.id %}" data-no-loader>
+            {% csrf_token %}
+            <button type="button" class="hold-delete-btn" title="Press and hold to revoke">
+              <span data-hold-label>Hold to Revoke</span>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="neu-card" style="text-align:center;padding:3rem;">
+      <p class="text-muted" style="margin-bottom:1rem;">No shares yet. Drop your first file to get started.</p>
+      <a href="{% url 'core:home' %}" class="btn btn-primary">Upload Files</a>
+    </div>
+    {% endif %}
+
   </div>
-  {% else %}
-  <div class="glass-card" style="text-align:center;padding:3rem;">
-    <div style="font-size:2.5rem;margin-bottom:0.75rem;">📭</div>
-    <p style="color:var(--text-muted);">No shares yet.</p>
-    <a href="{% url 'core:home' %}" class="btn btn-primary" style="margin-top:0.75rem;">Create your first share</a>
-  </div>
-  {% endif %}
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const input = document.getElementById('shareSearchInput');
+  const badge = document.getElementById('shareSearchBadge');
+  const rows  = [...document.querySelectorAll('#myShareList [data-share-search]')];
+  if (!input || !rows.length) return;
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    let count = 0;
+    rows.forEach(r => {
+      const ok = !q || r.getAttribute('data-share-search').includes(q);
+      r.style.display = ok ? '' : 'none';
+      if (ok) count++;
+    });
+    if (badge) {
+      badge.textContent = `${count} match${count === 1 ? '' : 'es'}`;
+      badge.classList.toggle('show', q.length > 0);
+    }
+  });
+})();
+</script>
 {% endblock %}

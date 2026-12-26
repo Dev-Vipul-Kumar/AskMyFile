@@ -3,206 +3,149 @@
 {% block title %}Dashboard – AskMyFile{% endblock %}
 
 {% block content %}
+<section class="section" style="padding-top:1.75rem;">
+  <div class="container">
 
-<!-- ═══ Account header ═══ -->
-<div style="background:rgba(255,255,255,0.02);border-bottom:1px solid rgba(255,255,255,0.06);padding:0.6rem 1.25rem;">
-  <div class="flex-between flex-wrap" style="gap:0.5rem;">
-    <div class="flex gap-2" style="align-items:center;flex-wrap:wrap;">
-      <div style="display:flex;align-items:center;gap:0.5rem;">
-        <div style="width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--secondary));border-radius:50%;display:grid;place-items:center;font-size:0.85rem;font-weight:700;color:#000;box-shadow:0 0 12px rgba(0,255,136,0.3);">
+    <!-- Top Account Summary Strip -->
+    <div class="neu-card mb-2" style="padding:1.1rem 1.35rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <div class="flex gap-2" style="flex-wrap:wrap;">
+        <div style="width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.05rem;box-shadow:0 6px 16px -4px var(--accent-glow);">
           {{ user.full_name|first|upper }}
         </div>
-        <span style="font-weight:600;font-size:0.88rem;color:var(--text);">{{ user.full_name }}</span>
-      </div>
-      <span class="neon-badge">{{ plan_name }}</span>
-      <div class="quota-chip"><strong>{{ quota_remaining }}</strong> / {{ quota_limit }} shares today</div>
-    </div>
-    <div class="flex gap-1" style="flex-wrap:wrap;align-items:center;">
-      {% if active_subscription %}
-        <span class="text-dim">Renews {{ active_subscription.period_end|date:"M d, Y" }}</span>
-      {% else %}
-        <a href="{% url 'billing:plans' %}" class="btn btn-outline-cyan btn-sm">⬆ Upgrade</a>
-      {% endif %}
-    </div>
-  </div>
-</div>
-
-<!-- ═══ Quota bar ═══ -->
-<div style="padding:0.75rem 1.25rem 0;">
-  <div class="flex-between mb-1" style="font-size:0.72rem;color:var(--text-dim);">
-    <span>Daily quota</span>
-    <span>{{ quota_used }}/{{ quota_limit }} used</span>
-  </div>
-  <div class="quota-bar-wrap">
-    <div class="quota-bar-fill"
-         style="width:{% if quota_limit > 0 %}{% widthratio quota_used quota_limit 100 %}{% else %}0{% endif %}%;"></div>
-  </div>
-</div>
-
-<!-- ═══ Upload card ═══ -->
-<section style="padding:0.75rem 1.25rem;" id="upload-section">
-  <div class="glass-card card-glow" style="padding:1.5rem;">
-
-    <div class="flex-between mb-1">
-      <h2 style="font-size:1.15rem;margin:0;color:var(--text);">New Secure Share</h2>
-      {% if quota_remaining == 0 %}
-      <span class="neon-badge" style="background:rgba(255,68,68,0.1);border-color:rgba(255,68,68,0.2);color:var(--red);">⛔ Quota reached</span>
-      {% else %}
-      <span class="neon-badge">{{ quota_remaining }} left</span>
-      {% endif %}
-    </div>
-
-    <!-- ── Upload area ── -->
-    <div id="uploadArea" {% if quota_remaining == 0 %}class="hidden"{% endif %}>
-
-      <!-- Share type selector -->
-      <div class="form-group" style="margin-bottom:0.4rem;">
-        <label class="form-label">What are you sharing?</label>
-        {% include "core/share_types.html" %}
-        <p class="form-hint" id="shareTypeHint" style="min-height:1rem;"></p>
-      </div>
-
-      <!-- Drop zone -->
-      <div class="drop-zone {% if quota_remaining == 0 %}disabled{% endif %}"
-           id="dropZone" role="button" tabindex="0" aria-label="Select file"
-           {% if quota_remaining == 0 %}aria-disabled="true"{% endif %}>
-        <input type="file" id="fileInput" {% if quota_remaining == 0 %}disabled{% endif %} aria-label="Select file" />
-        <span class="drop-icon" id="dropIcon">📄</span>
-        <p class="drop-zone-title" id="dropTitle">Drop a document or click to browse</p>
-        <p class="drop-zone-sub"   id="dropSub">Up to 500 MB · PDF, Word, Excel, PPT… · Encrypted in browser</p>
-      </div>
-
-      <!-- Text input -->
-      <div id="textInputWrap" style="display:none;margin-top:0.35rem;">
-        <textarea id="textInput" class="form-input"
-                  rows="5"
-                  placeholder="Type your message here… it will be encrypted before sending."
-                  style="resize:vertical;min-height:120px;"
-                  aria-label="Text message to share"></textarea>
-      </div>
-
-      <!-- File pill -->
-      <div id="fileInfo" class="file-pill hidden" aria-live="polite">
-        <span class="file-icon">📄</span>
-        <span class="file-name" id="fileName"></span>
-        <span class="file-size" id="fileSize"></span>
-      </div>
-
-      <div id="uploadError" class="alert alert-error hidden" role="alert" aria-live="assertive" style="margin-top:0.5rem;"></div>
-
-      <div id="progressWrap" class="progress-wrap hidden" style="margin-top:0.5rem;">
-        <p class="progress-label"><span class="spin-ring"></span><span id="progressLabel">Encrypting…</span></p>
-        <div class="progress-track"><div class="progress-fill indeterminate" id="progressFill"></div></div>
-      </div>
-
-      <button type="button" class="btn btn-primary btn-full btn-lg"
-              id="createShareBtn" disabled style="margin-top:0.75rem;">
-        🔒 Encrypt &amp; Share
-      </button>
-
-    </div>
-
-    <!-- Quota exhausted -->
-    {% if quota_remaining == 0 %}
-    <div>
-      <div class="alert alert-warning">⛔ You've used all {{ quota_limit }} shares for today.</div>
-      {% if upgrade_plans %}
-      <div class="plans-grid" style="margin:0.75rem 0;">
-        {% for plan in upgrade_plans %}
-        <div class="plan-card glass-card {% if forloop.counter == 2 %}featured{% endif %}">
-          <div class="plan-name">{{ plan.name }}</div>
-          <div class="plan-price">{{ plan.price_display }}</div>
-          <div class="plan-limit">{{ plan.daily_share_limit }} shares/day</div>
-          <a href="{% url 'billing:plans' %}" class="btn btn-primary btn-full btn-sm" style="margin-top:auto;">Upgrade</a>
-        </div>
-        {% endfor %}
-      </div>
-      <a href="{% url 'core:home' %}" class="btn btn-ghost btn-sm">Stay on Free plan</a>
-      {% endif %}
-    </div>
-    {% endif %}
-
-    <!-- Result area -->
-    <div id="resultArea" class="hidden">
-
-      <!-- Guests only -->
-      <div id="otpReveal" class="otp-reveal">
-        <div class="scan-line"></div>
-        <p class="otp-label">Access Code</p>
-        <div class="otp-code" id="otpCode" aria-live="assertive">——————</div>
-        <p id="channelMsg" style="font-size:0.75rem;color:var(--text-muted);margin-top:0.35rem;"></p>
-      </div>
-
-      <!-- Registered users only -->
-      <div id="emailSentMsg" style="display:none;" class="otp-reveal">
-        <div style="text-align:center;">
-          <div style="font-size:2rem;margin-bottom:0.5rem;">📧</div>
-          <p style="font-weight:700;color:var(--accent);font-size:1rem;margin-bottom:0.25rem;">Access code sent to your email</p>
-          <p style="font-size:0.8rem;color:var(--text-muted);">Check your inbox for the 6-digit code and share it with your recipient.</p>
+        <div>
+          <div style="font-weight:800;font-size:0.98rem;">{{ user.full_name }}</div>
+          <div class="text-muted" style="font-size:0.76rem;">{{ plan_name }} Plan &middot; <strong style="color:var(--accent);" id="quotaCount">{{ quota_remaining }}</strong> / {{ quota_limit }} shares left today</div>
         </div>
       </div>
 
-      <div class="alert alert-success" style="margin-top:0.5rem;">✅ Encrypted and uploaded successfully.</div>
-      <div class="glass-card" style="padding:0.5rem 0.75rem;margin-top:0.35rem;">
-        <p style="font-size:0.75rem;color:var(--text-muted);">
-          📌 Recipient opens:
-          <a href="{% url 'shares:access' %}" style="color:var(--accent);">{{ request.get_host }}/shares/access/</a>
-        </p>
+      <div class="flex gap-1" style="flex-wrap:wrap;">
+        {% if active_subscription %}
+          <span class="quota-chip" style="font-size:0.72rem;">Renews {{ active_subscription.period_end|date:"M d, Y" }}</span>
+        {% else %}
+          <a href="{% url 'billing:plans' %}" class="btn btn-primary btn-sm">Upgrade Plan</a>
+        {% endif %}
       </div>
-      <button type="button" id="shareAnotherBtn" class="btn btn-ghost btn-full" style="margin-top:0.5rem;">
-        ↩ Share another
-      </button>
+
+      <div style="width:100%;">
+        <div class="progress-track" style="height:6px;margin-top:0;">
+          <div class="progress-fill" style="width:{% if quota_limit > 0 %}{% widthratio quota_used quota_limit 100 %}{% else %}0{% endif %}%;"></div>
+        </div>
+      </div>
     </div>
 
-  </div>
-</section>
-
-<!-- ═══ Recent shares ═══ -->
-<section style="padding:0.5rem 1.25rem 1.5rem;">
-  <div class="flex-between mb-1" style="flex-wrap:wrap;gap:0.35rem;">
-    <h2 style="font-size:1.05rem;margin:0;color:var(--text);">Recent Shares</h2>
-    <a href="{% url 'shares:list' %}" class="btn btn-ghost btn-sm">View all →</a>
-  </div>
-
-  {% if recent_shares %}
-  <div class="share-list">
-    {% for share in recent_shares %}
-    <div class="share-item glass-card" style="padding:0.6rem 0.85rem;animation-delay:{{ forloop.counter0 }}0ms;">
-      <div class="share-item-meta">
-        <div class="flex gap-1" style="align-items:center;flex-wrap:wrap;margin-bottom:0.15rem;">
-          <span class="status-badge status-{{ share.status }}">{{ share.status|title }}</span>
-          {% if share.share_type == 'folder' %}📁{% elif share.share_type == 'multimedia' %}🖼{% elif share.share_type == 'movie' %}🎬{% elif share.share_type == 'text' %}✏️{% else %}📄{% endif %}
-          <span class="text-dim">{{ share.created_at|date:"M d · H:i" }}</span>
-        </div>
-        <div class="share-item-name">
-          {% if share.original_filename %}{{ share.original_filename }}{% else %}<em style="color:var(--text-dim);">unnamed file</em>{% endif %}
-        </div>
-        <div class="share-item-info">
-          {{ share.ciphertext_size|filesizeformat }} &middot;
-          {{ share.download_count }} download{{ share.download_count|pluralize }} &middot;
-          expires {{ share.expires_at|date:"M d, Y H:i" }}
-        </div>
+    <!-- Video 1: Multi-File Upload Shell -->
+    <div class="upload-shell" id="upload-section" style="max-width:660px;margin:1.5rem auto;">
+      <div class="neu-chrome">
+        <div class="neu-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="neu-chrome-pill">askmyfile &middot; workspace</div>
+        <div class="neu-chrome-spacer"></div>
       </div>
-      <div class="share-item-actions">
-        {% if share.status == 'active' %}
-        <form method="post" action="{% url 'shares:revoke' share.id %}">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-danger btn-sm"
-                  onclick="return confirm('Revoke this share?')">Revoke</button>
-        </form>
+
+      <div class="upload-shell-body">
+        <div class="flex-between flex-wrap gap-1">
+          <div>
+            <h1 class="upload-heading">Upload files</h1>
+            <p class="upload-subheading" id="uploadStatusSub">Drag &amp; drop multiple files &middot; each gets its own unique OTP</p>
+          </div>
+          {% if quota_remaining == 0 %}
+            <span class="status-badge status-revoked">Quota reached</span>
+          {% else %}
+            <span class="status-badge status-active">{{ quota_remaining }} left today</span>
+          {% endif %}
+        </div>
+
+        {% if quota_remaining == 0 %}
+          <div class="alert alert-warning mt-2">You've used all {{ quota_limit }} shares for today. Upgrade to keep sharing.</div>
+          {% if upgrade_plans %}
+          <div class="plans-grid mt-2">
+            {% for plan in upgrade_plans %}
+            <div class="neu-inset" style="padding:1.1rem;text-align:center;">
+              <div style="font-weight:800;">{{ plan.name }}</div>
+              <div style="font-size:1.35rem;font-weight:800;margin:0.3rem 0;">{{ plan.price_display }}</div>
+              <div class="text-muted" style="font-size:0.78rem;margin-bottom:0.75rem;">{{ plan.daily_share_limit }} shares/day</div>
+              <a href="{% url 'billing:plans' %}" class="btn btn-primary btn-full btn-sm">Upgrade</a>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% else %}
+          <div style="margin-top:1rem;">
+            {% include "core/share_types.html" %}
+            <p class="form-hint" id="shareTypeHint"></p>
+          </div>
+
+          <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Drop one or more files">
+            <input type="file" id="fileInput" multiple aria-label="Select one or more files" />
+            <div class="drop-orb" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <p class="drop-zone-title" id="dropTitle">Drop files here</p>
+            <p class="drop-zone-sub" id="dropSub">Up to 500 MB per file &middot; Multiple files supported</p>
+          </div>
+
+          <div id="textInputWrap" style="display:none;margin-top:1rem;">
+            <textarea id="textInput" class="form-input" rows="4"
+                      placeholder="Type your secret message here… it will be encrypted before sending."
+                      style="resize:vertical;min-height:110px;"></textarea>
+            <button type="button" id="textSendBtn" class="btn btn-primary btn-full mt-2" disabled>
+              Encrypt &amp; Generate OTP
+            </button>
+          </div>
+
+          <div id="uploadError" class="alert alert-error hidden mt-2" role="alert"></div>
+
+          <div class="file-queue" id="fileQueue" aria-live="polite"></div>
+
+          <button type="button" class="upload-done-btn" id="uploadDoneBtn">Done</button>
         {% endif %}
       </div>
     </div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="glass-card" style="text-align:center;padding:2.5rem;">
-    <div style="font-size:2.5rem;margin-bottom:0.75rem;">📭</div>
-    <p style="color:var(--text-muted);">No shares yet. Create your first secure share above.</p>
-  </div>
-  {% endif %}
-</section>
 
+    <!-- Recent Shares -->
+    <div style="max-width:780px;margin:2rem auto 0;">
+      <div class="flex-between mb-1">
+        <h2 style="font-size:1.2rem;">Recent Shares</h2>
+        <a href="{% url 'shares:list' %}" class="btn btn-ghost btn-sm">View all &rarr;</a>
+      </div>
+
+      {% if recent_shares %}
+      <div class="share-list">
+        {% for share in recent_shares %}
+        <div class="share-item">
+          <div class="share-item-meta">
+            <div class="flex gap-1" style="margin-bottom:0.2rem;flex-wrap:wrap;">
+              <span class="status-badge status-{{ share.status }}">{{ share.status }}</span>
+              <span class="text-dim" style="font-size:0.74rem;">{{ share.share_type|title }} &middot; {{ share.created_at|date:"M d · H:i" }}</span>
+            </div>
+            <div class="share-item-name">{{ share.original_filename|default:"unnamed file" }}</div>
+            <div class="share-item-info">{{ share.ciphertext_size|filesizeformat }} &middot; {{ share.download_count }} DL{{ share.download_count|pluralize }} &middot; expires {{ share.expires_at|date:"M d, Y H:i" }}</div>
+          </div>
+          <div class="share-item-actions">
+            {% if share.status == 'active' %}
+            <form method="post" action="{% url 'shares:revoke' share.id %}" data-no-loader>
+              {% csrf_token %}
+              <button type="button" class="hold-delete-btn" title="Press and hold to revoke">
+                <span data-hold-label>Hold to Revoke</span>
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="neu-card" style="text-align:center;padding:2.25rem;">
+        <p class="text-muted">No shares yet. Drop your first file above.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</section>
 {% endblock %}
 
 {% block extra_js %}
@@ -212,5 +155,5 @@
   const IS_AUTH      = true;
 </script>
 <script defer src="{% static 'js/crypto.js' %}"></script>
-<script defer src="{% static 'js/uploader.js' %}"></script>
+<script defer src="{% static 'js/uploader.js' %}?v=2"></script>
 {% endblock %}

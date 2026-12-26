@@ -1,22 +1,26 @@
 {% extends "admin_panel/base_admin.html" %}
 {% block title %}Shares{% endblock %}
 {% block page_title %}All Shares ({{ total_count }}){% endblock %}
-{% block content %}
 
-<form class="admin-search" method="get">
+{% block topbar_actions %}
+  <a href="{% url 'admin_panel:admin_share' %}" class="btn btn-primary btn-sm">+ New Share</a>
+{% endblock %}
+
+{% block content %}
+<form class="admin-search" method="get" data-no-loader>
   <input type="text" name="q" value="{{ q }}" placeholder="Search filename or owner email…" />
   <button type="submit" class="btn btn-primary btn-sm">Search</button>
-  <a href="?filter=all"       class="filter-pill {% if filt == 'all' %}active{% endif %}">All</a>
-  <a href="?filter=active"    class="filter-pill {% if filt == 'active' %}active{% endif %}">Active</a>
-  <a href="?filter=expired"   class="filter-pill {% if filt == 'expired' %}active{% endif %}">Expired</a>
-  <a href="?filter=revoked"   class="filter-pill {% if filt == 'revoked' %}active{% endif %}">Revoked</a>
-  <a href="?filter=file"       class="filter-pill {% if filt == 'file' %}active{% endif %}">📄 Docs</a>
-  <a href="?filter=folder"     class="filter-pill {% if filt == 'folder' %}active{% endif %}">📁 Folders</a>
-  <a href="?filter=multimedia" class="filter-pill {% if filt == 'multimedia' %}active{% endif %}">🖼 Media</a>
-  <a href="?filter=movie"      class="filter-pill {% if filt == 'movie' %}active{% endif %}">🎬 Movies</a>
+  <a href="?filter=all"        class="filter-pill {% if filt == 'all' %}active{% endif %}">All</a>
+  <a href="?filter=active"     class="filter-pill {% if filt == 'active' %}active{% endif %}">Active</a>
+  <a href="?filter=expired"    class="filter-pill {% if filt == 'expired' %}active{% endif %}">Expired</a>
+  <a href="?filter=revoked"    class="filter-pill {% if filt == 'revoked' %}active{% endif %}">Revoked</a>
+  <a href="?filter=file"       class="filter-pill {% if filt == 'file' %}active{% endif %}">Files</a>
+  <a href="?filter=folder"     class="filter-pill {% if filt == 'folder' %}active{% endif %}">Archives</a>
+  <a href="?filter=multimedia" class="filter-pill {% if filt == 'multimedia' %}active{% endif %}">Media</a>
+  <a href="?filter=movie"      class="filter-pill {% if filt == 'movie' %}active{% endif %}">Movies</a>
 </form>
 
-<div class="admin-section" style="padding:0;">
+<div class="admin-section" style="padding:0;overflow:hidden;">
   <div class="admin-table-wrap">
     <table class="admin-table">
       <thead>
@@ -25,38 +29,39 @@
       <tbody>
         {% for s in shares %}
         <tr>
-          <td class="cell-mono" style="color:rgba(255,255,255,0.25);">{{ s.id }}</td>
+          <td class="cell-mono">{{ s.id }}</td>
           <td><strong>{{ s.original_filename|default:"unnamed"|truncatechars:32 }}</strong></td>
-          <td style="font-size:0.75rem;color:rgba(255,255,255,0.4);">
-            {% if s.share_type == 'file' %}📄{% elif s.share_type == 'folder' %}📁{% elif s.share_type == 'multimedia' %}🖼{% elif s.share_type == 'movie' %}🎬{% else %}📄{% endif %}
-            {{ s.share_type }}
-          </td>
+          <td class="text-muted" style="font-size:0.78rem;">{{ s.share_type|title }}</td>
           <td>
-            {% if s.owner_user %}<a href="{% url 'admin_panel:user_detail' s.owner_user.id %}" class="cell-email">{{ s.owner_user.email|truncatechars:22 }}</a>
-            {% else %}<span style="color:rgba(255,255,255,0.3);">Guest</span>{% endif %}
+            {% if s.owner_user %}
+              <a href="{% url 'admin_panel:user_detail' s.owner_user.id %}" class="cell-email">{{ s.owner_user.email|truncatechars:22 }}</a>
+            {% else %}
+              <span class="text-dim">Guest</span>
+            {% endif %}
           </td>
-          <td style="font-size:0.78rem;color:rgba(255,255,255,0.35);">{{ s.ciphertext_size|filesizeformat }}</td>
-          <td style="color:var(--admin-blue);font-weight:700;">{{ s.download_count }}</td>
+          <td class="cell-mono">{{ s.ciphertext_size|filesizeformat }}</td>
+          <td style="color:var(--accent);font-weight:800;font-family:var(--mono);">{{ s.download_count }}</td>
           <td><span class="status-badge status-{{ s.status }}">{{ s.status }}</span></td>
-          <td style="font-size:0.72rem;color:rgba(255,255,255,0.3);">{{ s.expires_at|date:"M d, H:i" }}</td>
+          <td class="cell-mono">{{ s.expires_at|date:"M d, H:i" }}</td>
           <td>
-            <div style="display:flex;gap:0.3rem;">
+            <div style="display:flex;gap:0.35rem;align-items:center;">
               {% if s.status == 'active' %}
               <form method="post" action="{% url 'admin_panel:revoke_share' s.id %}">
                 {% csrf_token %}
-                <button class="btn btn-danger btn-sm">Revoke</button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--amber);">Revoke</button>
               </form>
               {% endif %}
-              <form method="post" action="{% url 'admin_panel:delete_share' s.id %}"
-                    onsubmit="return confirm('Permanently delete this share and file?')">
+              <form method="post" action="{% url 'admin_panel:delete_share' s.id %}" data-no-loader>
                 {% csrf_token %}
-                <button class="btn btn-ghost btn-sm">🗑</button>
+                <button type="button" class="hold-delete-btn" title="Press and hold to delete permanently">
+                  <span data-hold-label>Hold</span>
+                </button>
               </form>
             </div>
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="9" style="text-align:center;padding:2.5rem;color:rgba(255,255,255,0.25);">No shares found.</td></tr>
+        <tr><td colspan="9" class="text-center text-muted" style="padding:2.5rem;">No shares found.</td></tr>
         {% endfor %}
       </tbody>
     </table>

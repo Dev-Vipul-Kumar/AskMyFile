@@ -1,166 +1,105 @@
 {% extends "admin_panel/base_admin.html" %}
 {% load static %}
-{% block title %}Admin Share & Receive{% endblock %}
-{% block page_title %}Share & Receive Files (Admin — No Limits){% endblock %}
+{% block title %}Admin Share &amp; Receive{% endblock %}
+{% block page_title %}Share &amp; Receive (Unlimited){% endblock %}
 
 {% block content %}
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start;">
+<div class="alert alert-info mb-2">
+  Admin shares have <strong>no size limit</strong>, <strong>no daily quota</strong>, and support <strong>multi-file batches</strong> with a unique OTP beneath every file.
+</div>
 
-  <!-- ═══ LEFT: Share a File ═══ -->
-  <div>
-    <div class="alert alert-info" style="margin-bottom:1rem;">
-      ⚡ Admin shares have <strong>no file size limit</strong>, <strong>no daily quota</strong>,
-      <strong>no expiry restriction</strong>, and access to <strong>all 4 share types</strong>.
+<div class="dash-mid-grid" style="grid-template-columns:1.15fr 1fr;align-items:start;">
+
+  <!-- LEFT: Multi-file Upload Shell (Video 1) -->
+  <div class="upload-shell" style="max-width:none;">
+    <div class="neu-chrome">
+      <div class="neu-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="neu-chrome-pill">admin &middot; upload</div>
+      <div class="neu-chrome-spacer"></div>
     </div>
+    <div class="upload-shell-body">
+      <h2 class="upload-heading">Upload files</h2>
+      <p class="upload-subheading" id="uploadStatusSub">Drag &amp; drop multiple files &middot; unique OTP per file</p>
 
-    <div class="glass-card" style="padding:1.5rem;">
-
-      <div id="uploadArea">
-
-        <!-- Share type selector — all 4 types, no restrictions for admin -->
-        <div class="form-group">
-          <label class="form-label">What are you sharing?</label>
-          {% include "core/share_types.html" %}
-          <p class="form-hint" id="shareTypeHint" style="min-height:1.1rem;"></p>
-        </div>
-
-        <!-- Drop zone — icon/title/sub updated by uploader.js -->
-        <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Select file">
-          <input type="file" id="fileInput" aria-label="Select file" />
-          <span class="drop-icon" id="dropIcon">📄</span>
-          <p class="drop-zone-title" id="dropTitle">Drop a document or click to browse</p>
-          <p class="drop-zone-sub" id="dropSub">No size limit for admin · All file types accepted</p>
-        </div>
-
-        <!-- Text input (shown only when text type selected) -->
-        <div id="textInputWrap" style="display:none;margin-top:0.5rem;">
-          <textarea id="textInput" class="form-input"
-                    rows="6"
-                    placeholder="Type your message here… it will be encrypted before sending."
-                    style="resize:vertical;min-height:140px;"
-                    aria-label="Text message to share"></textarea>
-        </div>
-
-        <div id="fileInfo" class="file-pill hidden" aria-live="polite">
-          <span class="file-icon">📄</span>
-          <span class="file-name" id="fileName"></span>
-          <span class="file-size" id="fileSize"></span>
-        </div>
-
-        <!-- OTP delivery -->
-        <div class="form-group" style="margin-top:1.25rem;">
-          <label class="form-label">Send access code via</label>
-          <div class="channel-pills" role="group" aria-label="OTP delivery method">
-            <button type="button" class="channel-pill active" data-channel="screen" aria-pressed="true">🖥 Screen</button>
-            <button type="button" class="channel-pill"        data-channel="email"  aria-pressed="false">📧 Email</button>
-            <button type="button" class="channel-pill"        data-channel="sms"    aria-pressed="false">📱 SMS</button>
-          </div>
-        </div>
-
-        <div id="uploadError" class="alert alert-error hidden" role="alert" aria-live="assertive"></div>
-
-        <div id="progressWrap" class="progress-wrap hidden">
-          <p class="progress-label"><span class="spin-ring"></span><span id="progressLabel">Encrypting…</span></p>
-          <div class="progress-track"><div class="progress-fill indeterminate" id="progressFill"></div></div>
-        </div>
-
-        <button type="button" id="createShareBtn" class="btn btn-primary btn-full btn-lg"
-                disabled style="margin-top:1.25rem;">
-          🔒 Encrypt &amp; Share (Admin)
-        </button>
+      <div style="margin-top:1rem;">
+        {% include "core/share_types.html" %}
+        <p class="form-hint" id="shareTypeHint"></p>
       </div>
 
-      <!-- Result -->
-      <div id="resultArea" class="hidden">
-        <div id="otpReveal" class="otp-reveal">
-          <div class="scan-line"></div>
-          <p class="otp-label">Access Code</p>
-          <div class="otp-code" id="otpCode" aria-live="assertive">——————</div>
-          <p id="channelMsg" style="font-size:0.8rem;color:var(--text-muted);margin-top:0.5rem;"></p>
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Select files">
+        <input type="file" id="fileInput" multiple aria-label="Select files" />
+        <div class="drop-orb" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         </div>
-        <div id="emailSentMsg" style="display:none;" class="otp-reveal">
-          <div style="text-align:center;">
-            <div style="font-size:2.5rem;margin-bottom:0.75rem;">📧</div>
-            <p style="font-weight:700;color:var(--accent);font-size:1.1rem;margin-bottom:0.4rem;">Access code sent to your email</p>
-            <p style="font-size:0.85rem;color:var(--text-muted);">Check your inbox for the 6-digit code.</p>
-          </div>
-        </div>
-        <div class="alert alert-success" style="margin-top:1rem;">✅ Encrypted and uploaded.</div>
-        <div class="glass-card" style="padding:0.85rem;margin-top:0.6rem;background:rgba(0,0,0,0.25);">
-          <p style="font-size:0.78rem;color:var(--text-muted);">
-            📌 Recipient opens:
-            <a href="/shares/access/" style="color:var(--accent);">{{ request.get_host }}/shares/access/</a>
-          </p>
-        </div>
-        <button type="button" id="shareAnotherBtn" class="btn btn-ghost btn-full" style="margin-top:1rem;">
-          ↩ Share another file
-        </button>
+        <p class="drop-zone-title" id="dropTitle">Drop files here</p>
+        <p class="drop-zone-sub" id="dropSub">Unlimited size &middot; all formats accepted</p>
       </div>
 
+      <div id="textInputWrap" style="display:none;margin-top:1rem;">
+        <textarea id="textInput" class="form-input" rows="4" placeholder="Type your secret message here…" style="resize:vertical;min-height:110px;"></textarea>
+        <button type="button" id="textSendBtn" class="btn btn-primary btn-full mt-2" disabled>Encrypt &amp; Generate OTP</button>
+      </div>
+
+      <div id="uploadError" class="alert alert-error hidden mt-2" role="alert"></div>
+      <div class="file-queue" id="fileQueue" aria-live="polite"></div>
+      <button type="button" class="upload-done-btn" id="uploadDoneBtn">Done</button>
     </div>
   </div>
 
-  <!-- ═══ RIGHT: Receive a File ═══ -->
-  <div>
-    <div class="alert alert-info" style="margin-bottom:1rem;">
-      🔓 Enter the <strong>6-digit access code</strong> to decrypt and download a shared file.
+  <!-- RIGHT: Receive a File (Video 4 OTP card) -->
+  <div class="otp-card" id="receiveArea" style="max-width:none;">
+    <div class="otp-shield-wrap" aria-hidden="true" style="margin-bottom:0.75rem;">
+      <svg width="64" height="70" viewBox="0 0 64 70" fill="none">
+        <defs>
+          <linearGradient id="admShield" x1="10" y1="4" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#8B8EFF"/><stop offset="1" stop-color="#4F46E5"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 3L8 12.5V31.5C8 47.6 18.2 61.3 32 67C45.8 61.3 56 47.6 56 31.5V12.5L32 3Z" fill="url(#admShield)"/>
+        <g stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="23" y="31" width="18" height="14" rx="3.5" fill="rgba(255,255,255,0.18)"/>
+          <path d="M26.5 31V26.5a5.5 5.5 0 0 1 11 0V31"/>
+        </g>
+      </svg>
     </div>
 
-    <div class="glass-card" style="padding:1.5rem;" id="receiveArea">
+    <h2 style="font-size:1.35rem;">Receive a file</h2>
+    <p class="auth-subtitle">Enter any 6-digit access code to decrypt &amp; download.</p>
 
-      <div style="text-align:center;margin-bottom:1.25rem;">
-        <div style="font-size:2.25rem;margin-bottom:0.4rem;" aria-hidden="true">🔓</div>
-        <h3 style="font-size:1.1rem;margin-bottom:0.15rem;">Enter Access Code</h3>
-        <p style="font-size:0.78rem;color:var(--text-dim);">Type the 6-digit code the sender gave you.</p>
-      </div>
-
-      <!-- 6-digit OTP input boxes -->
-      <div class="otp-group" role="group" aria-label="6-digit access code">
-        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]"
-               autocomplete="one-time-code" aria-label="Digit 1" />
-        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 2" />
-        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 3" />
-        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 4" />
-        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 5" />
-        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 6" />
-      </div>
-
-      <div id="rcvDecryptError" class="hidden alert alert-error" role="alert" aria-live="assertive"></div>
-
-      <div id="rcvProgressWrap" class="progress-wrap hidden">
-        <div class="progress-label"><span id="rcvProgressLabel">Verifying…</span></div>
-        <div class="progress-track"><div class="progress-fill indeterminate" id="rcvProgressFill"></div></div>
-      </div>
-
-      <button type="button" class="btn btn-secondary btn-full btn-lg" id="rcvDecryptBtn" disabled style="margin-top:0.75rem;">
-        🔓 Access File
-      </button>
-
-      <div id="rcvDecryptSuccess" class="hidden mt-2">
-        <div class="alert alert-success">✅ File decrypted successfully! Your download should start automatically.</div>
-      </div>
-
-      <!-- Text output for text shares -->
-      <div id="rcvTextOutputWrap" class="hidden mt-2">
-        <pre id="rcvDecryptedText" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.75rem;color:var(--text);font-family:var(--font);font-size:0.82rem;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow-y:auto;"></pre>
-      </div>
-
-      <p id="rcvStatusText" class="text-muted mt-1" style="font-size:0.72rem;text-align:center;">
-        Enter all 6 digits to proceed. Decryption happens in your browser.
-      </p>
-
+    <div class="otp-group" role="group" aria-label="6-digit access code">
+      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" aria-label="Digit 1" />
+      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 2" />
+      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 3" />
+      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 4" />
+      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 5" />
+      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 6" />
     </div>
+
+    <div id="rcvDecryptError" class="hidden alert alert-error" role="alert"></div>
+
+    <div id="rcvProgressWrap" class="hidden" style="margin:0.5rem 0 0.85rem;">
+      <div class="text-muted" style="font-size:0.78rem;font-weight:700;" id="rcvProgressLabel">Verifying…</div>
+      <div class="progress-track"><div class="progress-fill indeterminate" id="rcvProgressFill"></div></div>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-full btn-lg" id="rcvDecryptBtn" disabled>
+      Verify &amp; Download
+    </button>
+
+    <div id="rcvDecryptSuccess" class="hidden mt-2">
+      <div class="alert alert-success">Decrypted successfully!</div>
+    </div>
+
+    <div id="rcvTextOutputWrap" class="hidden mt-2" style="text-align:left;">
+      <pre id="rcvDecryptedText" class="neu-inset" style="padding:0.85rem;font-family:var(--mono);font-size:0.82rem;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow-y:auto;margin:0;"></pre>
+    </div>
+
+    <p id="rcvStatusText" class="text-dim mt-2" style="font-size:0.74rem;">
+      Decryption happens inside your browser.
+    </p>
   </div>
 
 </div>
-
-<style>
-  @media (max-width: 900px) {
-    div[style*="grid-template-columns:1fr 1fr"] {
-      grid-template-columns: 1fr !important;
-    }
-  }
-</style>
 {% endblock %}
 
 {% block extra_js %}
@@ -169,6 +108,6 @@
   const CSRF_TOKEN   = "{{ csrf_token }}";
 </script>
 <script defer src="{% static 'js/crypto.js' %}"></script>
-<script defer src="{% static 'js/uploader.js' %}"></script>
-<script defer src="{% static 'js/admin_decryptor.js' %}"></script>
+<script defer src="{% static 'js/uploader.js' %}?v=2"></script>
+<script defer src="{% static 'js/admin_decryptor.js' %}?v=2"></script>
 {% endblock %}

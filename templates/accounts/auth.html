@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}{% if initial_mode == 'signup' %}Sign up{% else %}Sign in{% endif %} – AskMyFile{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-flip-scene {% if initial_mode == 'signup' %}flipped{% endif %}" id="authFlipScene">
+    <div class="auth-flip-inner" id="authFlipInner">
+
+      <!-- ═══ FRONT: Sign in (Video 2 — no dark mode toggle here!) ═══ -->
+      <div class="auth-face auth-face-front" aria-label="Sign in form">
+        <div class="auth-seg" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-seg-btn active" role="tab" aria-selected="true" data-auth-mode="signin">Sign in</button>
+          <button type="button" class="auth-seg-btn" role="tab" aria-selected="false" data-auth-mode="signup">Sign up</button>
+        </div>
+
+        <div class="auth-ring-wrap">
+          <svg class="auth-ring-svg" viewBox="0 0 108 108" aria-hidden="true">
+            <circle class="auth-ring-track" cx="54" cy="54" r="47" />
+            <circle class="auth-ring-fill" id="signinRing" cx="54" cy="54" r="47" />
+          </svg>
+          <div class="auth-ring-orb" id="signinOrb">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+              <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+              <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+              <path d="M2 12a10 10 0 0 1 18-6"/>
+              <path d="M2 16h.01"/>
+              <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+              <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+              <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+              <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+            </svg>
+          </div>
+        </div>
+
+        <div style="text-align:center;margin-bottom:1.35rem;">
+          <h1 style="font-size:1.6rem;">Welcome back</h1>
+          <p class="auth-subtitle">Sign in to your space</p>
+        </div>
+
+        <form method="post" action="{% url 'accounts:login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" id="signinForm" novalidate>
+          {% csrf_token %}
+          {% if login_form.non_field_errors %}
+          <div class="alert alert-error" role="alert" style="font-size:0.78rem;">
+            {% for e in login_form.non_field_errors %}{{ e }}{% endfor %}
+          </div>
+          {% endif %}
+
+          <label class="auth-input-pill" aria-label="Email">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <input type="email" name="email" value="{{ login_form.email.value|default:'' }}" placeholder="Email address" autocomplete="email" required data-ring-field="signin" />
+          </label>
+          {% if login_form.email.errors %}<p class="form-error" style="margin:-0.4rem 0 0.6rem 0.9rem;">{{ login_form.email.errors.0 }}</p>{% endif %}
+
+          <label class="auth-input-pill" aria-label="Password">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" name="password" placeholder="Password" autocomplete="current-password" required data-ring-field="signin" />
+          </label>
+          {% if login_form.password.errors %}<p class="form-error" style="margin:-0.4rem 0 0.6rem 0.9rem;">{{ login_form.password.errors.0 }}</p>{% endif %}
+
+          <div style="text-align:right;margin-bottom:0.35rem;">
+            <a href="{% url 'accounts:password_reset_request' %}" style="font-size:0.76rem;font-weight:600;color:var(--text-muted);">Forgot password?</a>
+          </div>
+
+          <div class="auth-dots" id="signinDots" aria-hidden="true">
+            <span class="active"></span><span></span><span></span>
+          </div>
+
+          <div style="text-align:center;">
+            <button type="submit" class="btn-circle-arrow" id="signinSubmitBtn" aria-label="Sign in">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ═══ BACK: Sign up (3D flipped face!) ═══ -->
+      <div class="auth-face auth-face-back" aria-label="Sign up form">
+        <div class="auth-seg" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-seg-btn" role="tab" aria-selected="false" data-auth-mode="signin">Sign in</button>
+          <button type="button" class="auth-seg-btn active" role="tab" aria-selected="true" data-auth-mode="signup">Sign up</button>
+        </div>
+
+        <div class="auth-ring-wrap">
+          <svg class="auth-ring-svg" viewBox="0 0 108 108" aria-hidden="true">
+            <circle class="auth-ring-track" cx="54" cy="54" r="47" />
+            <circle class="auth-ring-fill" id="signupRing" cx="54" cy="54" r="47" />
+          </svg>
+          <div class="auth-ring-orb" id="signupOrb">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <line x1="19" y1="8" x2="19" y2="14"/>
+              <line x1="22" y1="11" x2="16" y2="11"/>
+            </svg>
+          </div>
+        </div>
+
+        <div style="text-align:center;margin-bottom:1.15rem;">
+          <h1 style="font-size:1.55rem;">Create account</h1>
+          <p class="auth-subtitle">It takes ten seconds</p>
+        </div>
+
+        <form method="post" action="{% url 'accounts:register' %}" id="signupForm" novalidate>
+          {% csrf_token %}
+          {% if register_form.non_field_errors %}
+          <div class="alert alert-error" role="alert" style="font-size:0.78rem;">
+            {% for e in register_form.non_field_errors %}{{ e }}{% endfor %}
+          </div>
+          {% endif %}
+
+          <label class="auth-input-pill" aria-label="Full name">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" name="display_name" value="{{ register_form.display_name.value|default:'' }}" placeholder="Full name" autocomplete="name" data-ring-field="signup" />
+          </label>
+
+          <label class="auth-input-pill" aria-label="Email">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <input type="email" name="email" value="{{ register_form.email.value|default:'' }}" placeholder="Email address" autocomplete="email" required data-ring-field="signup" />
+          </label>
+          {% if register_form.email.errors %}<p class="form-error" style="margin:-0.4rem 0 0.55rem 0.9rem;">{{ register_form.email.errors.0 }}</p>{% endif %}
+
+          <label class="auth-input-pill" aria-label="Password">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" name="password" placeholder="Create password" autocomplete="new-password" required data-ring-field="signup" />
+          </label>
+          {% if register_form.password.errors %}<p class="form-error" style="margin:-0.4rem 0 0.55rem 0.9rem;">{{ register_form.password.errors.0 }}</p>{% endif %}
+
+          <label class="auth-input-pill" aria-label="Confirm password">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <input type="password" name="password_confirm" placeholder="Confirm password" autocomplete="new-password" required data-ring-field="signup" />
+          </label>
+          {% if register_form.password_confirm.errors %}<p class="form-error" style="margin:-0.4rem 0 0.55rem 0.9rem;">{{ register_form.password_confirm.errors.0 }}</p>{% endif %}
+
+          <div class="auth-dots" id="signupDots" aria-hidden="true">
+            <span class="active"></span><span></span><span></span>
+          </div>
+
+          <div style="text-align:center;">
+            <button type="submit" class="btn-circle-arrow" id="signupSubmitBtn" aria-label="Sign up">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const scene = document.getElementById('authFlipScene');
+  const front = document.querySelector('.auth-face-front');
+  const back  = document.querySelector('.auth-face-back');
+  const inner = document.getElementById('authFlipInner');
+
+  function syncHeight() {
+    if (!inner || !front || !back) return;
+    const isFlipped = scene.classList.contains('flipped');
+    const target = isFlipped ? back : front;
+    inner.style.minHeight = target.offsetHeight + 'px';
+  }
+
+  function setMode(mode) {
+    const flip = mode === 'signup';
+    scene.classList.toggle('flipped', flip);
+    document.title = (flip ? 'Sign up' : 'Sign in') + ' – AskMyFile';
+    if (window.history && window.history.replaceState) {
+      const targetUrl = flip ? "{% url 'accounts:register' %}" : "{% url 'accounts:login' %}";
+      window.history.replaceState({}, '', targetUrl);
+    }
+    requestAnimationFrame(syncHeight);
+    setTimeout(() => {
+      const form = document.getElementById(flip ? 'signupForm' : 'signinForm');
+      const first = form && form.querySelector('input[type="text"], input[type="email"]');
+      if (first && !first.value) first.focus();
+    }, 360);
+  }
+
+  document.querySelectorAll('[data-auth-mode]').forEach(btn => {
+    btn.addEventListener('click', () => setMode(btn.getAttribute('data-auth-mode')));
+  });
+
+  function wireRing(prefix, ringId, orbId, dotsId, submitId) {
+    const fields = [...document.querySelectorAll(`[data-ring-field="${prefix}"]`)];
+    const ring   = document.getElementById(ringId);
+    const orb    = document.getElementById(orbId);
+    const dots   = dotsId ? [...document.querySelectorAll(`#${dotsId} span`)] : [];
+    const submit = document.getElementById(submitId);
+    const CIRC   = 295;
+
+    function update() {
+      const filled = fields.filter(f => f.value.trim().length > 0).length;
+      const pct = fields.length ? filled / fields.length : 0;
+      if (ring) ring.style.strokeDashoffset = String(CIRC * (1 - pct));
+      if (orb)  orb.classList.toggle('verified', pct === 1);
+      if (submit) submit.classList.toggle('ready', pct === 1);
+      dots.forEach((d, idx) => {
+        const threshold = (idx + 1) / dots.length;
+        d.classList.toggle('done', pct >= threshold);
+        d.classList.toggle('active', idx === Math.min(dots.length - 1, Math.floor(pct * dots.length)));
+      });
+    }
+    fields.forEach(f => f.addEventListener('input', update));
+    update();
+  }
+
+  wireRing('signin', 'signinRing', 'signinOrb', 'signinDots', 'signinSubmitBtn');
+  wireRing('signup', 'signupRing', 'signupOrb', 'signupDots', 'signupSubmitBtn');
+
+  window.addEventListener('resize', syncHeight);
+  window.addEventListener('load', syncHeight);
+  syncHeight();
+})();
+</script>
+{% endblock %}

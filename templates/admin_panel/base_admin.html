@@ -1,599 +1,171 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en">
+<html lang="en"{% if request.session.theme == 'dark' %} data-theme="dark"{% elif not request.session.theme and request.COOKIES.askmyfile_theme == 'dark' %} data-theme="dark"{% endif %}>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  {% include "scenery_preload.html" %}
-  <meta name="theme-color" content="#101639" />
+  <meta name="theme-color" content="{% if request.session.theme == 'dark' %}#141519{% else %}#EFEDE9{% endif %}" />
   <title>{% block title %}Admin Panel{% endblock %} — AskMyFile</title>
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon.png' %}" />
   <link rel="icon" type="image/svg+xml" sizes="any" href="{% static 'favicon.svg' %}" />
-  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=6" />
-  <style>
-    :root {
-      --admin-accent: #00ff88;
-      --admin-blue:   #0088ff;
-      --admin-red:    #ff4444;
-      --admin-orange: #ffaa00;
-      --sidebar-w:    240px;
-    }
-
-    /* ── Layout ── */
-    .admin-layout { display: flex; min-height: 100vh; background: #0a0a0a; }
-
-    /* ── Sidebar ── */
-    .admin-sidebar {
-      width: var(--sidebar-w);
-      background: #0d0d0d;
-      border-right: 1px solid rgba(255,255,255,0.06);
-      display: flex;
-      flex-direction: column;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      overflow-y: auto;
-      z-index: 50;
-      flex-shrink: 0;
-      transition: left 0.3s cubic-bezier(0.4,0,0.2,1);
-    }
-    .admin-sidebar::-webkit-scrollbar { width: 4px; }
-    .admin-sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 999px; }
-
-    .sidebar-brand {
-      padding: 1.25rem 1rem 1rem;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-      position: relative;
-      overflow: hidden;
-    }
-    .sidebar-brand::before {
-      content: '';
-      position: absolute;
-      top: -20px; left: -20px;
-      width: 80px; height: 80px;
-      background: radial-gradient(circle, rgba(0,255,136,0.15), transparent 70%);
-      animation: brand-glow 3s ease-in-out infinite alternate;
-      pointer-events: none;
-    }
-    @keyframes brand-glow {
-      from { opacity: 0.5; transform: scale(1); }
-      to   { opacity: 1;   transform: scale(1.3); }
-    }
-    .sidebar-brand-label {
-      font-size: 0.58rem;
-      font-weight: 700;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--admin-accent);
-      margin-bottom: 0.4rem;
-      opacity: 0.7;
-    }
-    .sidebar-brand-name {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      position: relative;
-    }
-    .sidebar-brand-icon {
-      width: 28px; height: 28px;
-      background: linear-gradient(135deg, var(--admin-accent), var(--admin-blue));
-      border-radius: 7px;
-      display: grid; place-items: center;
-      font-size: 0.8rem;
-      animation: icon-spin-idle 6s ease-in-out infinite;
-      box-shadow: 0 0 10px rgba(0,255,136,0.3);
-    }
-    @keyframes icon-spin-idle {
-      0%,90%,100% { transform: rotate(0deg); }
-      95%          { transform: rotate(15deg); }
-    }
-
-    .sidebar-nav { flex: 1; padding: 0.75rem 0; }
-    .sidebar-section {
-      padding: 0.5rem 1rem 0.2rem;
-      font-size: 0.58rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: rgba(255,255,255,0.25);
-      margin-top: 0.5rem;
-    }
-    .sidebar-link {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      padding: 0.5rem 1rem;
-      font-size: 0.82rem;
-      font-weight: 500;
-      color: rgba(255,255,255,0.5);
-      transition: all 0.2s ease;
-      text-decoration: none;
-      border-left: 2px solid transparent;
-      position: relative;
-      overflow: hidden;
-    }
-    .sidebar-link::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, rgba(0,255,136,0.06), transparent);
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-    .sidebar-link:hover { color: rgba(255,255,255,0.9); border-left-color: rgba(255,255,255,0.15); }
-    .sidebar-link:hover::before { opacity: 1; }
-    .sidebar-link.active {
-      color: var(--admin-accent);
-      border-left-color: var(--admin-accent);
-      font-weight: 600;
-      background: rgba(0,255,136,0.05);
-    }
-    .sidebar-link.active::before { opacity: 1; }
-    .sidebar-link .icon { width: 18px; text-align: center; font-size: 0.9rem; flex-shrink: 0; }
-    .sidebar-badge {
-      margin-left: auto;
-      background: rgba(0,255,136,0.12);
-      color: var(--admin-accent);
-      font-size: 0.6rem;
-      font-weight: 700;
-      padding: 0.1rem 0.4rem;
-      border-radius: 999px;
-      border: 1px solid rgba(0,255,136,0.2);
-      animation: badge-breathe 2s ease-in-out infinite;
-    }
-    @keyframes badge-breathe {
-      0%,100% { box-shadow: 0 0 0 0 rgba(0,255,136,0.3); }
-      50%      { box-shadow: 0 0 6px 2px rgba(0,255,136,0.15); }
-    }
-
-    .sidebar-footer {
-      padding: 0.75rem;
-      border-top: 1px solid rgba(255,255,255,0.06);
-    }
-    .sidebar-user {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      margin-bottom: 0.6rem;
-      padding: 0.5rem;
-      border-radius: 8px;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.05);
-    }
-    .sidebar-avatar {
-      width: 30px; height: 30px;
-      background: linear-gradient(135deg, var(--admin-accent), var(--admin-blue));
-      border-radius: 50%;
-      display: grid; place-items: center;
-      font-size: 0.75rem; font-weight: 700; color: #000;
-      flex-shrink: 0;
-      box-shadow: 0 0 8px rgba(0,255,136,0.3);
-    }
-    .sidebar-user-name  { font-size: 0.78rem; font-weight: 600; color: #fff; }
-    .sidebar-user-email { font-size: 0.63rem; color: rgba(255,255,255,0.35); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
-
-    /* ── Main area ── */
-    .admin-main {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    .admin-topbar {
-      background: rgba(13,13,13,0.95);
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-      backdrop-filter: blur(20px);
-      padding: 0.65rem 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-    }
-    .admin-topbar-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #fff;
-    }
-    .admin-topbar-right { display: flex; align-items: center; gap: 0.6rem; }
-    .admin-content { padding: 1.25rem; flex: 1; }
-
-    /* ── Stat cards ── */
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 0.75rem;
-      margin-bottom: 1.25rem;
-    }
-    .stat-card {
-      padding: 1.1rem;
-      background: #111;
-      border: 1px solid rgba(255,255,255,0.07);
-      border-radius: 12px;
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-      animation: stat-enter 0.4s ease both;
-    }
-    .stat-card:nth-child(1) { animation-delay: 0.05s; }
-    .stat-card:nth-child(2) { animation-delay: 0.10s; }
-    .stat-card:nth-child(3) { animation-delay: 0.15s; }
-    .stat-card:nth-child(4) { animation-delay: 0.20s; }
-    .stat-card:nth-child(5) { animation-delay: 0.25s; }
-    .stat-card:nth-child(6) { animation-delay: 0.30s; }
-    @keyframes stat-enter {
-      from { opacity: 0; transform: translateY(16px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .stat-card::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, var(--admin-accent), var(--admin-blue));
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform 0.4s ease;
-    }
-    .stat-card:hover { transform: translateY(-3px); border-color: rgba(0,255,136,0.15); box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
-    .stat-card:hover::before { transform: scaleX(1); }
-    .stat-icon  { font-size: 1.3rem; margin-bottom: 0.5rem; display: block; }
-    .stat-value {
-      font-size: 1.8rem; font-weight: 800;
-      color: #fff; line-height: 1;
-      background: linear-gradient(135deg, #fff, rgba(255,255,255,0.7));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .stat-label  { font-size: 0.68rem; color: rgba(255,255,255,0.35); margin-top: 0.25rem; text-transform: uppercase; letter-spacing: 0.06em; }
-    .stat-change { font-size: 0.7rem; color: var(--admin-accent); margin-top: 0.2rem; font-weight: 600; }
-
-    /* ── Data table ── */
-    .admin-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    .admin-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-    }
-    .admin-table th {
-      text-align: left;
-      padding: 0.6rem 0.85rem;
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: rgba(255,255,255,0.3);
-      border-bottom: 1px solid rgba(255,255,255,0.07);
-      white-space: nowrap;
-      background: rgba(255,255,255,0.02);
-    }
-    .admin-table td {
-      padding: 0.6rem 0.85rem;
-      border-bottom: 1px solid rgba(255,255,255,0.04);
-      color: rgba(255,255,255,0.6);
-      vertical-align: middle;
-      transition: background 0.15s ease;
-    }
-    .admin-table tbody tr {
-      animation: row-enter 0.3s ease both;
-    }
-    .admin-table tbody tr:nth-child(1)  { animation-delay: 0.03s; }
-    .admin-table tbody tr:nth-child(2)  { animation-delay: 0.06s; }
-    .admin-table tbody tr:nth-child(3)  { animation-delay: 0.09s; }
-    .admin-table tbody tr:nth-child(4)  { animation-delay: 0.12s; }
-    .admin-table tbody tr:nth-child(5)  { animation-delay: 0.15s; }
-    .admin-table tbody tr:nth-child(6)  { animation-delay: 0.18s; }
-    .admin-table tbody tr:nth-child(7)  { animation-delay: 0.21s; }
-    .admin-table tbody tr:nth-child(8)  { animation-delay: 0.24s; }
-    @keyframes row-enter {
-      from { opacity: 0; transform: translateX(-8px); }
-      to   { opacity: 1; transform: translateX(0); }
-    }
-    .admin-table tr:hover td { background: rgba(255,255,255,0.03); }
-    .admin-table td strong   { color: #fff; }
-    .cell-email  { color: var(--admin-accent) !important; font-size: 0.78rem; text-decoration: none; transition: opacity 0.2s ease; }
-    .cell-email:hover { opacity: 0.75; }
-    .cell-mono   { font-family: var(--mono); font-size: 0.75rem; }
-
-    /* ── Search bar ── */
-    .admin-search {
-      display: flex;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .admin-search input {
-      flex: 1;
-      min-width: 180px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px;
-      padding: 0.5rem 0.85rem;
-      color: #fff;
-      font-family: var(--font);
-      font-size: 0.82rem;
-      outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .admin-search input:focus {
-      border-color: var(--admin-accent);
-      box-shadow: 0 0 0 3px rgba(0,255,136,0.1);
-    }
-    .admin-search input::placeholder { color: rgba(255,255,255,0.25); }
-    .filter-pill {
-      padding: 0.3rem 0.75rem;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(255,255,255,0.03);
-      color: rgba(255,255,255,0.45);
-      font-size: 0.72rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.2s ease;
-      white-space: nowrap;
-    }
-    .filter-pill:hover  { color: #fff; border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); }
-    .filter-pill.active {
-      background: rgba(0,255,136,0.1);
-      color: var(--admin-accent);
-      border-color: rgba(0,255,136,0.3);
-      box-shadow: 0 0 8px rgba(0,255,136,0.1);
-    }
-
-    /* ── Section card ── */
-    .admin-section {
-      background: #111;
-      border: 1px solid rgba(255,255,255,0.07);
-      border-radius: 12px;
-      padding: 1rem;
-      margin-bottom: 1rem;
-      animation: section-enter 0.4s ease both;
-    }
-    @keyframes section-enter {
-      from { opacity: 0; transform: translateY(12px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .admin-section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 0.85rem;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-    }
-    .admin-section-title { font-size: 0.88rem; font-weight: 700; color: #fff; }
-
-    /* ── Chips ── */
-    .chip-ok   { background: rgba(0,255,136,0.1); color: var(--admin-accent); border-radius: 999px; padding: 0.1rem 0.5rem; font-size: 0.65rem; font-weight: 700; border: 1px solid rgba(0,255,136,0.2); }
-    .chip-no   { background: rgba(255,68,68,0.1); color: var(--admin-red); border-radius: 999px; padding: 0.1rem 0.5rem; font-size: 0.65rem; font-weight: 700; border: 1px solid rgba(255,68,68,0.2); }
-    .chip-warn { background: rgba(255,170,0,0.1); color: var(--admin-orange); border-radius: 999px; padding: 0.1rem 0.5rem; font-size: 0.65rem; font-weight: 700; border: 1px solid rgba(255,170,0,0.2); }
-
-    /* ── Sidebar toggle (mobile) ── */
-    .sidebar-toggle {
-      display: none;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.1);
-      color: #fff;
-      padding: 5px 9px;
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 1rem;
-      transition: background 0.2s ease;
-    }
-    .sidebar-toggle:hover { background: rgba(255,255,255,0.09); }
-
-    /* ── Staff badge ── */
-    .staff-badge {
-      font-size: 0.65rem;
-      padding: 0.15rem 0.55rem;
-      background: rgba(0,255,136,0.1);
-      color: var(--admin-accent);
-      border-radius: 999px;
-      border: 1px solid rgba(0,255,136,0.2);
-      font-weight: 700;
-      animation: badge-breathe 2s ease-in-out infinite;
-    }
-
-    /* ── Alerts inside admin ── */
-    .alert { animation: alert-slide 0.3s ease both; }
-    @keyframes alert-slide {
-      from { opacity: 0; transform: translateY(-6px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ── Mobile ── */
-    @media (max-width: 900px) {
-      .admin-sidebar {
-        position: fixed; left: -260px;
-        box-shadow: none;
-      }
-      .admin-sidebar.open {
-        left: 0;
-        box-shadow: 8px 0 32px rgba(0,0,0,0.6);
-      }
-      .sidebar-toggle { display: block; }
-      .admin-content  { padding: 0.75rem; }
-      .admin-topbar   { padding: 0.5rem 0.75rem; }
-      .stat-grid      { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
-      .stat-card      { padding: 0.75rem; }
-      .stat-value     { font-size: 1.3rem; }
-    }
-    @media (max-width: 479px) {
-      .stat-grid { grid-template-columns: 1fr 1fr; }
-      .admin-topbar-right .topbar-email { display: none; }
-    }
-  </style>
-  <link rel="stylesheet" href="{% static 'css/liquid.css' %}?v=6" />
-  <script defer src="{% static 'js/liquid.js' %}?v=6"></script>
+  <link rel="stylesheet" href="{% static 'css/neumorph.css' %}?v=4" />
+  <link rel="stylesheet" href="{% static 'css/admin_neu.css' %}?v=4" />
+  <link rel="stylesheet" href="{% static 'css/motion.css' %}?v=3" />
+  <script>window.ASKMY_CSRF = "{{ csrf_token }}";</script>
+  <script defer src="{% static 'js/symbiote.js' %}?v=3"></script>
+  <script defer src="{% static 'js/ui.js' %}?v=6"></script>
 </head>
 <body>
-{% include "scenery.html" %}
-<canvas id="lenses" aria-hidden="true"></canvas>
 
 <div id="globalLoaderOverlay" aria-hidden="true" role="status">
-  <svg class="loader-svg" viewBox="0 0 240 240">
-    <circle class="loader-svg__ring loader-svg__ring--a" cx="120" cy="120" r="105" fill="none" stroke-width="20" stroke-dasharray="0 660" stroke-dashoffset="-330" stroke-linecap="round"></circle>
-    <circle class="loader-svg__ring loader-svg__ring--b" cx="120" cy="120" r="35"  fill="none" stroke-width="20" stroke-dasharray="0 220" stroke-dashoffset="-110" stroke-linecap="round"></circle>
-    <circle class="loader-svg__ring loader-svg__ring--c" cx="120" cy="120" r="70"  fill="none" stroke-width="20" stroke-dasharray="0 440" stroke-dashoffset="-220" stroke-linecap="round"></circle>
-    <circle class="loader-svg__ring loader-svg__ring--d" cx="120" cy="120" r="70"  fill="none" stroke-width="20" stroke-dasharray="0 440" stroke-dashoffset="-220" stroke-linecap="round"></circle>
-  </svg>
+  <div class="neu-loader-card"><span class="spin-ring"></span></div>
 </div>
 
 <div class="admin-layout">
 
-  <!-- ═══ Sidebar ═══ -->
+  <!-- ═══ Sidebar (Video 5 Architecture) ═══ -->
   <aside class="admin-sidebar" id="adminSidebar">
     <div class="sidebar-brand">
-      <div class="sidebar-brand-label">Admin Panel</div>
-      <div class="sidebar-brand-name">
-        <span class="sidebar-brand-icon">⚙</span>
-        AskMyFile
-      </div>
+      <a href="{% url 'admin_panel:dashboard' %}" class="sidebar-brand-name">
+        <span class="sidebar-brand-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5.5V11Q4 18 12 22Q20 18 20.5 11V5.5Z"/><path d="m8.5 12 2.4 2.4 4.6-5"/></svg>
+        </span>
+        <span>AskMyFile</span>
+      </a>
+      <span class="sidebar-brand-pill">Admin</span>
     </div>
 
-    <nav class="sidebar-nav">
+    <form class="sidebar-search" action="{% url 'admin_panel:shares' %}" method="get" data-no-loader>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" name="q" id="sidebarQuickSearch" placeholder="Search…" autocomplete="off" />
+      <kbd>⌘K</kbd>
+    </form>
+
+    <nav class="sidebar-nav" aria-label="Admin navigation">
       <div class="sidebar-section">Overview</div>
       <a href="{% url 'admin_panel:dashboard' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-        <span class="icon">📊</span> Dashboard
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Home
       </a>
-
-      <div class="sidebar-section">Content</div>
-      <a href="{% url 'admin_panel:shares' %}"
-         class="sidebar-link {% if 'share' in request.resolver_match.url_name and request.resolver_match.url_name != 'admin_share' %}active{% endif %}">
-        <span class="icon">📁</span> All Shares
-      </a>
-      <a href="{% url 'admin_panel:admin_share' %}"
-         class="sidebar-link {% if request.resolver_match.url_name == 'admin_share' %}active{% endif %}">
-        <span class="icon">🔄</span> Share &amp; Receive
-        <span class="sidebar-badge">∞</span>
-      </a>
-
-      <div class="sidebar-section">Users</div>
       <a href="{% url 'admin_panel:users' %}"
          class="sidebar-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}">
-        <span class="icon">👥</span> All Users
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Users
       </a>
-
-      <div class="sidebar-section">Billing</div>
+      <a href="{% url 'admin_panel:shares' %}"
+         class="sidebar-link {% if 'share' in request.resolver_match.url_name and request.resolver_match.url_name != 'admin_share' %}active{% endif %}">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Shares
+      </a>
       <a href="{% url 'admin_panel:subscriptions' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'subscriptions' %}active{% endif %}">
-        <span class="icon">💳</span> Subscriptions
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        Finance
+      </a>
+
+      <div class="sidebar-section">Workspace</div>
+      <a href="{% url 'admin_panel:admin_share' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'admin_share' %}active{% endif %}">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Share &amp; Receive
+        <span class="sidebar-badge">&infin;</span>
       </a>
       <a href="{% url 'admin_panel:plans' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'plans' %}active{% endif %}">
-        <span class="icon">📋</span> Plans
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Plans
+      </a>
+      <a href="{% url 'admin_panel:quota' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'quota' %}active{% endif %}">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        Quota Manager
       </a>
 
       <div class="sidebar-section">System</div>
-      <a href="{% url 'admin_panel:quota' %}"
-         class="sidebar-link {% if request.resolver_match.url_name == 'quota' %}active{% endif %}">
-        <span class="icon">⏱</span> Quota Manager
+      <a href="{% url 'accounts:profile' %}" class="sidebar-link">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Appearance &amp; Profile
       </a>
       <a href="/admin/" class="sidebar-link" target="_blank" rel="noopener">
-        <span class="icon">🔧</span> Django Admin
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Django Admin
       </a>
     </nav>
 
     <div class="sidebar-footer">
-      <div class="sidebar-user">
+      <a href="{% url 'accounts:profile' %}" class="sidebar-user">
         <div class="sidebar-avatar">{{ request.user.full_name|first|upper }}</div>
         <div style="min-width:0;">
           <div class="sidebar-user-name">{{ request.user.full_name }}</div>
-          <div class="sidebar-user-email">{{ request.user.email }}</div>
+          <div class="sidebar-user-email">Super admin</div>
         </div>
-      </div>
-      <div style="display:flex;gap:0.4rem;">
-        <a href="/" class="btn btn-ghost btn-sm" style="flex:1;font-size:0.72rem;">← Site</a>
+      </a>
+      <div style="display:flex;gap:0.45rem;">
+        <a href="/" class="btn btn-ghost btn-sm" style="flex:1;">Site</a>
         <form method="post" action="{% url 'accounts:logout' %}" style="flex:1;">
           {% csrf_token %}
-          <button type="submit" class="btn btn-danger btn-sm" style="width:100%;font-size:0.72rem;">Sign Out</button>
+          <button type="submit" class="btn btn-danger btn-sm" style="width:100%;">Sign Out</button>
         </form>
       </div>
     </div>
   </aside>
 
-  <!-- ═══ Main ═══ -->
+  <!-- ═══ Main Content ═══ -->
   <div class="admin-main">
-
-    <div class="admin-topbar">
-      <div style="display:flex;align-items:center;gap:0.6rem;">
-        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">☰</button>
-        <span class="admin-topbar-title">{% block page_title %}Admin Panel{% endblock %}</span>
+    <header class="admin-topbar">
+      <div style="display:flex;align-items:center;gap:0.7rem;">
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+        <span class="admin-topbar-title">{% block page_title %}Admin Dashboard{% endblock %}</span>
       </div>
       <div class="admin-topbar-right">
-        <span class="staff-badge">⚡ Staff</span>
-        <span class="topbar-email" style="font-size:0.72rem;color:rgba(255,255,255,0.3);">{{ request.user.email }}</span>
+        {% block topbar_actions %}{% endblock %}
+        <span class="staff-badge">Staff</span>
       </div>
-    </div>
+    </header>
 
     {% if messages %}
-    <div style="padding:0.5rem 1.25rem 0;">
+    <div style="padding:0.75rem 1.5rem 0;">
       {% for message in messages %}
       <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
       {% endfor %}
     </div>
     {% endif %}
 
-    <div class="admin-content">
+    <main class="admin-content">
       {% block content %}{% endblock %}
-    </div>
-
+    </main>
   </div>
+
 </div>
 
 <script>
-  /* Sidebar toggle */
-  const toggle  = document.getElementById("sidebarToggle");
+  const toggle = document.getElementById("sidebarToggle");
   const sidebar = document.getElementById("adminSidebar");
   if (toggle && sidebar) {
     toggle.addEventListener("click", () => sidebar.classList.toggle("open"));
     document.addEventListener("click", (e) => {
       if (window.innerWidth <= 900 && sidebar.classList.contains("open") &&
-          !sidebar.contains(e.target) && e.target !== toggle) {
+          !sidebar.contains(e.target) && !toggle.contains(e.target)) {
         sidebar.classList.remove("open");
       }
     });
   }
-
-  /* Animate stat numbers on load */
-  document.querySelectorAll(".stat-value").forEach(el => {
-    const target = parseInt(el.textContent.replace(/[^0-9]/g, ""), 10);
-    if (isNaN(target) || target === 0) return;
-    const duration = 800;
-    const start = performance.now();
-    const suffix = el.textContent.replace(/[0-9]/g, "");
-    function tick(now) {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      el.textContent = Math.round(eased * target) + suffix;
-      if (progress < 1) requestAnimationFrame(tick);
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      const s = document.getElementById("sidebarQuickSearch");
+      if (s) s.focus();
     }
-    requestAnimationFrame(tick);
   });
-
-  /* Global loader */
   (function () {
     const overlay = document.getElementById('globalLoaderOverlay');
     window.AskMyLoader = {
-      show: function () { if (!overlay) return; overlay.classList.add('active'); overlay.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; },
-      hide: function () { if (!overlay) return; overlay.classList.remove('active'); overlay.setAttribute('aria-hidden','true'); document.body.style.overflow=''; }
+      show() { if (overlay) { overlay.classList.add('active'); overlay.setAttribute('aria-hidden','false'); } },
+      hide() { if (overlay) { overlay.classList.remove('active'); overlay.setAttribute('aria-hidden','true'); } }
     };
-    document.addEventListener('submit', function (e) {
-      const form = e.target;
-      if (!form || form.hasAttribute('data-no-loader')) return;
-      const btn = form.querySelector('button[type="submit"]');
-      if (btn && btn.classList.contains('btn-sm')) return;
-      AskMyLoader.show();
-    });
   })();
 </script>
 {% block extra_js %}{% endblock %}

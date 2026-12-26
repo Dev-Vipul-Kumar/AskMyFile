@@ -72,9 +72,10 @@ def register(request):
     if request.user.is_authenticated:
         return redirect(settings.LOGIN_REDIRECT_URL)
 
-    form = RegistrationForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        user = form.save()
+    register_form = RegistrationForm(request.POST or None)
+    login_form = LoginForm(request)
+    if request.method == "POST" and register_form.is_valid():
+        user = register_form.save()
         ok, result = _send_verification_email(request, user)
         request.session["pending_verify_user_id"] = user.pk
         if ok:
@@ -90,7 +91,11 @@ def register(request):
             )
         return redirect("accounts:resend_email_verification")
 
-    return render(request, "accounts/register.html", {"form": form})
+    return render(request, "accounts/auth.html", {
+        "login_form": login_form,
+        "register_form": register_form,
+        "initial_mode": "signup",
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -191,10 +196,11 @@ def user_login(request):
     if request.user.is_authenticated and request.user.is_fully_verified:
         return redirect(settings.LOGIN_REDIRECT_URL)
 
-    form = LoginForm(request, request.POST or None)
+    login_form = LoginForm(request, request.POST or None)
+    register_form = RegistrationForm()
 
-    if request.method == "POST" and form.is_valid():
-        user = form.get_user()
+    if request.method == "POST" and login_form.is_valid():
+        user = login_form.get_user()
         if not user.email_verified:
             request.session["pending_verify_user_id"] = user.pk
             messages.warning(request, "Please verify your email before signing in.")
@@ -208,7 +214,94 @@ def user_login(request):
             return redirect(next_url)
         return redirect(settings.LOGIN_REDIRECT_URL)
 
-    return render(request, "accounts/login.html", {"form": form})
+    return render(request, "accounts/auth.html", {
+        "login_form": login_form,
+        "register_form": register_form,
+        "initial_mode": "signin",
+    })
+
+
+# ---------------------------------------------------------------------------
+# User Profile & Appearance Settings
+# ---------------------------------------------------------------------------
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def profile(request):
+    from shares.models import Share
+    from shares.services import get_daily_limit, get_quota_remaining
+
+    user = request.user
+    if request.method == "POST":
+        display_name = request.POST.get("display_name", "").strip()[:150]
+        user.display_name = display_name
+        user.save(update_fields=["display_name", "updated_at"])
+        messages.success(request, "Profile updated successfully.")
+        return redirect("accounts:profile")
+
+    quota_remaining = get_quota_remaining(user=user)
+    daily_limit = get_daily_limit(user=user)
+    total_shares = Share.objects.filter(owner_user=user).count()
+    active_shares = Share.objects.filter(owner_user=user, status=Share.STATUS_ACTIVE).count()
+    recent_shares = Share.objects.filter(owner_user=user).order_by("-created_at")[:5]
+
+    active_sub = None
+    try:
+        active_sub = (
+            user.subscriptions
+            .filter(status="active")
+            .select_related("plan")
+            .latest("period_start")
+        )
+        if not active_sub.is_currently_active:
+            active_sub = None
+    except Exception:
+        pass
+
+    return render(request, "accounts/profile.html", {
+        "profile_user": user,
+        "quota_remaining": quota_remaining,
+        "quota_limit": daily_limit,
+        "quota_used": max(0, daily_limit - quota_remaining),
+        "total_shares": total_shares,
+        "active_shares": active_shares,
+        "recent_shares": recent_shares,
+        "active_subscription": active_sub,
+        "plan_name": active_sub.plan.name if active_sub else "Free",
+    })
+
+
+@require_http_methods(["GET", "POST"])
+def set_theme(request):
+    """Persist user's light/dark theme in session and cookie (single source of truth)."""
+    import json as _json
+    from django.http import JsonResponse
+
+    if request.method == "GET":
+        theme = request.session.get("theme") or request.COOKIES.get("askmyfile_theme") or "light"
+        return JsonResponse({"ok": True, "theme": "dark" if theme == "dark" else "light"})
+
+    try:
+        body = _json.loads(request.body or "{}")
+        theme = body.get("theme", "")
+    except (ValueError, TypeError):
+        theme = request.POST.get("theme", "")
+
+    theme = "dark" if theme == "dark" else "light"
+    request.session["theme"] = theme
+    request.session.modified = True
+
+    resp = JsonResponse({"ok": True, "theme": theme})
+    resp.set_cookie(
+        "askmyfile_theme",
+        theme,
+        max_age=60 * 60 * 24 * 365,
+        path="/",
+        samesite="Lax",
+        httponly=False,
+        secure=not settings.DEBUG,
+    )
+    return resp
 
 
 # ---------------------------------------------------------------------------

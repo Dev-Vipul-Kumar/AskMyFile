@@ -200,21 +200,13 @@
 
       if (share_type === "text") {
         const textContent = new TextDecoder().decode(result.fileBytes);
-        if (successBox) {
-          successBox.classList.remove("hidden");
-          const textOut = scope.querySelector("#rcvDecryptedText");
-          if (textOut) {
-            textOut.textContent  = textContent;
-            textOut.style.display = "";
-          } else {
-            const pre = document.createElement("pre");
-            pre.style.cssText = "background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.75rem;color:var(--text);font-family:var(--font);font-size:0.85rem;white-space:pre-wrap;word-break:break-word;margin-top:0.75rem;max-height:300px;overflow-y:auto;";
-            pre.textContent = textContent;
-            successBox.appendChild(pre);
-          }
-        }
+        const textWrap = scope.querySelector("#rcvTextOutputWrap");
+        const textOut  = scope.querySelector("#rcvDecryptedText");
+        if (textOut) textOut.textContent = textContent;
+        if (textWrap) textWrap.classList.remove("hidden");
+        if (successBox) successBox.classList.remove("hidden");
         if (statusText) statusText.textContent = "Text decrypted successfully!";
-        decryptBtn.textContent = "✅ Decrypted!";
+        decryptBtn.textContent = "Decrypted!";
       } else {
         AskMyCrypto.triggerDownload(result.fileBytes, result.filename, result.mimeType);
         if (successBox) successBox.classList.remove("hidden");

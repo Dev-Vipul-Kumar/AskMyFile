@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Appearance – AskMyFile{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+
+    <div class="flex-between flex-wrap gap-1 mb-2">
+      <div>
+        <h1 style="font-size:1.75rem;">Your Profile</h1>
+        <p class="text-muted" style="font-size:0.9rem;">Manage your account details, sharing quota, and appearance preferences.</p>
+      </div>
+      <a href="{% url 'core:home' %}" class="btn btn-ghost btn-sm">&larr; Back to Upload</a>
+    </div>
+
+    <div class="profile-grid">
+
+      <!-- Left: Account Card -->
+      <div class="neu-card" style="padding:1.75rem;text-align:center;">
+        <div class="profile-avatar-lg">{{ profile_user.full_name|first|upper }}</div>
+        <h2 style="font-size:1.25rem;">{{ profile_user.full_name }}</h2>
+        <p class="text-muted" style="font-size:0.84rem;margin-top:0.2rem;word-break:break-word;">{{ profile_user.email }}</p>
+
+        <div class="flex-center flex-wrap gap-1 mt-2">
+          {% if profile_user.email_verified %}
+            <span class="status-badge status-active">Verified</span>
+          {% else %}
+            <span class="status-badge status-expired">Unverified</span>
+          {% endif %}
+          <span class="quota-chip" style="font-size:0.7rem;">{{ plan_name }} Plan</span>
+          {% if profile_user.is_staff %}
+            <span class="status-badge" style="background:var(--accent-soft);color:var(--accent);">Admin</span>
+          {% endif %}
+        </div>
+
+        <div class="neu-inset" style="padding:1rem;margin-top:1.35rem;text-align:left;">
+          <div class="flex-between" style="font-size:0.78rem;font-weight:700;color:var(--text-2);">
+            <span>Daily Quota</span>
+            <span>{{ quota_used }} / {{ quota_limit }}</span>
+          </div>
+          <div class="progress-track" style="height:8px;margin-top:0.55rem;">
+            <div class="progress-fill" style="width:{% if quota_limit > 0 %}{% widthratio quota_used quota_limit 100 %}{% else %}0{% endif %}%;"></div>
+          </div>
+          <div class="flex-between mt-2" style="font-size:0.76rem;color:var(--text-muted);">
+            <span>Total Shares: <strong style="color:var(--text);">{{ total_shares }}</strong></span>
+            <span>Active: <strong style="color:var(--green);">{{ active_shares }}</strong></span>
+          </div>
+        </div>
+
+        <p class="text-dim mt-2" style="font-size:0.74rem;">Member since {{ profile_user.created_at|date:"M d, Y" }}</p>
+      </div>
+
+      <!-- Right: Settings Stack -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+
+        <!-- Appearance Settings (Lunar Eclipse Dark Mode Toggle lives here!) -->
+        <div class="neu-card" style="padding:1.6rem;">
+          <h3 style="font-size:1.1rem;margin-bottom:0.25rem;">Appearance</h3>
+          <p class="text-muted" style="font-size:0.84rem;margin-bottom:1.15rem;">Choose between soft daylight and obsidian dark mode across AskMyFile.</p>
+
+          <div class="profile-setting-row">
+            <div>
+              <div style="font-weight:700;font-size:0.94rem;">Theme Mode</div>
+              <div class="text-muted" style="font-size:0.78rem;" id="themeModeDesc">{% if request.session.theme == 'dark' %}Dark — Obsidian matte surface{% else %}Light — Warm tactile surface{% endif %}</div>
+            </div>
+
+            <button type="button" class="lunar-switch" id="profileThemeSwitch"
+                    data-theme-toggle role="switch" aria-checked="{% if request.session.theme == 'dark' %}true{% else %}false{% endif %}" aria-label="Toggle dark mode">
+              <span class="lunar-switch-label dark-lbl">Dark</span>
+              <span class="lunar-switch-thumb" aria-hidden="true">
+                <svg id="themeSunIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"{% if request.session.theme == 'dark' %} style="display:none;"{% endif %}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg id="themeMoonIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"{% if request.session.theme != 'dark' %} style="display:none;"{% endif %}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              </span>
+              <span class="lunar-switch-label light-lbl">Light</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Account Info Edit -->
+        <div class="neu-card" style="padding:1.6rem;">
+          <h3 style="font-size:1.1rem;margin-bottom:0.25rem;">Account Details</h3>
+          <p class="text-muted" style="font-size:0.84rem;margin-bottom:1.15rem;">Update your display name shown across shares and dashboards.</p>
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="form-group">
+              <label class="form-label" for="display_name">Display Name</label>
+              <input type="text" id="display_name" name="display_name" class="form-input"
+                     value="{{ profile_user.display_name }}" placeholder="Your full name" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input type="email" class="form-input" value="{{ profile_user.email }}" disabled style="opacity:0.65;cursor:not-allowed;" />
+            </div>
+            <div class="flex flex-wrap gap-1">
+              <button type="submit" class="btn btn-primary">Save Changes</button>
+              <a href="{% url 'accounts:password_reset_request' %}" class="btn btn-ghost">Reset Password</a>
+              <a href="{% url 'billing:plans' %}" class="btn btn-outline-cyan">Manage Plan</a>
+            </div>
+          </form>
+        </div>
+
+        <!-- Recent Shares Snapshot -->
+        <div class="neu-card" style="padding:1.6rem;">
+          <div class="flex-between mb-2">
+            <h3 style="font-size:1.1rem;">Recent Shares</h3>
+            <a href="{% url 'shares:list' %}" class="btn btn-ghost btn-sm">View all &rarr;</a>
+          </div>
+          {% if recent_shares %}
+            <div class="share-list">
+              {% for share in recent_shares %}
+              <div class="neu-inset" style="padding:0.75rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:700;font-size:0.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ share.original_filename|default:"Encrypted file" }}</div>
+                  <div class="text-muted" style="font-size:0.72rem;">{{ share.ciphertext_size|filesizeformat }} &middot; {{ share.created_at|date:"M d, H:i" }}</div>
+                </div>
+                <span class="status-badge status-{{ share.status }}">{{ share.status }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted" style="font-size:0.85rem;">You haven't shared any files yet.</p>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const sw   = document.getElementById('profileThemeSwitch');
+  const desc = document.getElementById('themeModeDesc');
+  const sun  = document.getElementById('themeSunIcon');
+  const moon = document.getElementById('themeMoonIcon');
+
+  function syncThemeUI(theme) {
+    const isDark = theme === 'dark';
+    if (sw) sw.setAttribute('aria-checked', String(isDark));
+    if (desc) desc.textContent = isDark ? 'Dark — Obsidian matte surface' : 'Light — Warm tactile surface';
+    if (sun)  sun.style.display  = isDark ? 'none' : '';
+    if (moon) moon.style.display = isDark ? '' : 'none';
+  }
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  }
+  syncThemeUI(currentTheme());
+  document.addEventListener('askmyfile:theme', (e) => syncThemeUI(e.detail.theme));
+})();
+</script>
+{% endblock %}

@@ -34,10 +34,16 @@ logger = logging.getLogger(__name__)
 @admin_required
 @require_GET
 def dashboard(request):
-    now  = timezone.now()
+    now = timezone.now()
     today = timezone.localdate()
 
-    # ── Stats ──
+    # ── Time range selector (Video 5) ──
+    range_key = request.GET.get("range", "30d")
+    range_days = {"7d": 7, "30d": 30, "90d": 90}.get(range_key, 30)
+    if range_key not in ("7d", "30d", "90d"):
+        range_key = "30d"
+
+    # ── Core stats ──
     total_users     = User.objects.count()
     verified_users  = User.objects.filter(email_verified=True).count()
     new_today       = User.objects.filter(created_at__date=today).count()
@@ -45,45 +51,109 @@ def dashboard(request):
     active_shares   = Share.objects.filter(status=Share.STATUS_ACTIVE, expires_at__gt=now).count()
     shares_today    = Share.objects.filter(created_at__date=today).count()
     total_bytes     = Share.objects.aggregate(t=Sum("ciphertext_size"))["t"] or 0
+    total_downloads = Share.objects.aggregate(t=Sum("download_count"))["t"] or 0
     active_subs     = Subscription.objects.filter(status="active").count()
     revenue_approx  = Subscription.objects.filter(status="active").select_related("plan")\
                         .aggregate(t=Sum("plan__price_amount"))["t"] or 0
 
-    # ── Recent activity ──
-    recent_users   = User.objects.order_by("-created_at")[:8]
-    recent_shares  = Share.objects.select_related("owner_user").order_by("-created_at")[:10]
+    active_rate_pct = round((active_shares / total_shares) * 100) if total_shares else 0
+    verified_pct    = round((verified_users / total_users) * 100) if total_users else 0
+    avg_size_mb     = round((total_bytes / total_shares) / (1024 * 1024), 2) if total_shares else 0
 
-    # ── Share-type breakdown ──
+    # Greeting based on local hour
+    hour = timezone.localtime(now).hour
+    if hour < 12:
+        greeting = "Good morning"
+    elif hour < 17:
+        greeting = "Good afternoon"
+    else:
+        greeting = "Good evening"
+
+    # ── Recent activity ──
+    recent_users   = User.objects.order_by("-created_at")[:6]
+    recent_shares  = Share.objects.select_related("owner_user").order_by("-created_at")[:8]
+
+    # ── Share-type breakdown with percentages ──
     type_counts = dict(
         Share.objects.values_list("share_type")
         .annotate(c=Count("id"))
         .values_list("share_type", "c")
     )
+    type_palette = {
+        "file": ("Files", "#5B5CE6"),
+        "folder": ("Archives", "#F59E0B"),
+        "multimedia": ("Media", "#E13C73"),
+        "movie": ("Movies", "#7C3AED"),
+        "text": ("Text", "#16A34A"),
+    }
+    type_breakdown = []
+    for key, (label, color) in type_palette.items():
+        cnt = type_counts.get(key, 0)
+        pct = round((cnt / total_shares) * 100) if total_shares else 0
+        type_breakdown.append({
+            "key": key, "label": label, "color": color, "count": cnt, "pct": pct,
+        })
+    type_breakdown.sort(key=lambda x: x["count"], reverse=True)
 
-    # ── 7-day shares chart data ──
+    # ── Time-series chart data (Shares, Users, Storage MB) ──
     chart_labels = []
-    chart_data   = []
+    shares_series = []
+    users_series = []
+    bytes_series = []
+    for i in range(range_days - 1, -1, -1):
+        d = today - timedelta(days=i)
+        chart_labels.append(d.strftime("%b %d"))
+        shares_series.append(Share.objects.filter(created_at__date=d).count())
+        users_series.append(User.objects.filter(created_at__date=d).count())
+        b = Share.objects.filter(created_at__date=d).aggregate(t=Sum("ciphertext_size"))["t"] or 0
+        bytes_series.append(round(b / (1024 * 1024), 2))
+
+    # 7-day mini bars for the "Today" panel
+    mini_bars = []
     for i in range(6, -1, -1):
         d = today - timedelta(days=i)
-        cnt = Share.objects.filter(created_at__date=d).count()
-        chart_labels.append(d.strftime("%b %d"))
-        chart_data.append(cnt)
+        mini_bars.append({
+            "label": d.strftime("%a")[0],
+            "count": Share.objects.filter(created_at__date=d).count(),
+        })
+    mini_max = max([b["count"] for b in mini_bars], default=1) or 1
+    for b in mini_bars:
+        b["pct"] = max(14, round((b["count"] / mini_max) * 100))
+
+    # Simple 7-day sparklines (last 7 points)
+    spark_shares = shares_series[-7:]
+    spark_users  = users_series[-7:]
+    spark_bytes  = bytes_series[-7:]
 
     ctx = {
+        "greeting": greeting,
+        "today_date": timezone.localtime(now).strftime("%A, %d %B"),
+        "range_key": range_key,
         "total_users": total_users,
         "verified_users": verified_users,
+        "verified_pct": verified_pct,
         "new_today": new_today,
         "total_shares": total_shares,
         "active_shares": active_shares,
+        "active_rate_pct": active_rate_pct,
         "shares_today": shares_today,
         "total_bytes_mb": round(total_bytes / (1024 * 1024), 1),
+        "avg_size_mb": avg_size_mb,
+        "total_downloads": total_downloads,
         "active_subs": active_subs,
         "revenue_approx": revenue_approx,
         "recent_users": recent_users,
         "recent_shares": recent_shares,
         "type_counts": type_counts,
+        "type_breakdown": type_breakdown,
+        "mini_bars": mini_bars,
         "chart_labels": json.dumps(chart_labels),
-        "chart_data":   json.dumps(chart_data),
+        "chart_data": json.dumps(shares_series),
+        "users_series": json.dumps(users_series),
+        "bytes_series": json.dumps(bytes_series),
+        "spark_shares": json.dumps(spark_shares),
+        "spark_users": json.dumps(spark_users),
+        "spark_bytes": json.dumps(spark_bytes),
         "pbkdf2_iterations": settings.PBKDF2_ITERATIONS,
     }
     return render(request, "admin_panel/dashboard.html", ctx)

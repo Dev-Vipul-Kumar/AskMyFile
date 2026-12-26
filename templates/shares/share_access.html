@@ -1,61 +1,118 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Receive File – AskMyFile{% endblock %}
-{% block meta_description %}Enter your 6-digit OTP code to securely receive an encrypted file.{% endblock %}
+{% block title %}Verification Code – AskMyFile{% endblock %}
+{% block meta_description %}Enter your 6-digit OTP code to securely decrypt and receive an encrypted file.{% endblock %}
 
 {% block content %}
 <div class="auth-page">
-  <div class="auth-card glass-card card-glow fade-in" style="max-width:460px;">
+  <div class="otp-card" id="otpCard">
 
-    <div style="text-align:center;margin-bottom:1.25rem;">
-      <div class="auth-symbol"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 10H19V21H5ZM8 10V7a4 4 0 0 1 8 0M12 14v3"/></svg></div>
-      <h1 style="font-size:1.5rem;color:var(--text);">Enter Access Code</h1>
-      <p class="auth-subtitle">Type the 6-digit code the sender gave you.</p>
+    <!-- 3D Soft Shield Icon (morphs Indigo -> Emerald -> Crimson!) -->
+    <div class="otp-shield-wrap" id="otpShieldWrap" aria-hidden="true">
+      <svg id="otpShieldSvg" width="76" height="82" viewBox="0 0 64 70" fill="none">
+        <defs>
+          <linearGradient id="shieldBlue" x1="10" y1="4" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#8B8EFF"/>
+            <stop offset="1" stop-color="#4F46E5"/>
+          </linearGradient>
+          <linearGradient id="shieldGreen" x1="10" y1="4" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#4ADE80"/>
+            <stop offset="1" stop-color="#16A34A"/>
+          </linearGradient>
+          <linearGradient id="shieldRed" x1="10" y1="4" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#FB7185"/>
+            <stop offset="1" stop-color="#DC2626"/>
+          </linearGradient>
+        </defs>
+        <path id="otpShieldPath" d="M32 3L8 12.5V31.5C8 47.6 18.2 61.3 32 67C45.8 61.3 56 47.6 56 31.5V12.5L32 3Z" fill="url(#shieldBlue)"/>
+        <!-- Lock glyph -->
+        <g id="shieldIconLock" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="23" y="31" width="18" height="14" rx="3.5" fill="rgba(255,255,255,0.18)"/>
+          <path d="M26.5 31V26.5a5.5 5.5 0 0 1 11 0V31"/>
+          <circle cx="32" cy="38" r="1.4" fill="#fff"/>
+        </g>
+        <!-- Check glyph -->
+        <g id="shieldIconCheck" style="display:none;" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 36 29 43 43 27"/>
+        </g>
+        <!-- Cross glyph -->
+        <g id="shieldIconError" style="display:none;" stroke="#fff" stroke-width="4.2" stroke-linecap="round">
+          <line x1="25" y1="28" x2="39" y2="42"/>
+          <line x1="39" y1="28" x2="25" y2="42"/>
+        </g>
+      </svg>
     </div>
 
-    <!-- 6-digit OTP input boxes -->
-    <div class="otp-group" role="group" aria-label="6-digit access code">
-      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]"
-             autocomplete="one-time-code" aria-label="Digit 1" />
-      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 2" />
-      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 3" />
-      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 4" />
-      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 5" />
-      <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 6" />
+    <h1 style="font-size:1.65rem;" id="otpHeading">Verification code</h1>
+    <p class="auth-subtitle" id="otpSubtitle">Enter the 6-digit code shared by the sender.</p>
+
+    <!-- Entry State -->
+    <div id="otpEntryState">
+      <div class="otp-group" id="otpGroup" role="group" aria-label="6-digit access code">
+        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" aria-label="Digit 1" />
+        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 2" />
+        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 3" />
+        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 4" />
+        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 5" />
+        <input class="otp-box" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 6" />
+      </div>
+
+      <div id="decryptError" class="hidden otp-err-inline" role="alert" aria-live="assertive"></div>
+
+      <div id="progressWrap" class="hidden" style="margin:0.6rem 0 0.9rem;">
+        <div class="flex-center gap-1" style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:0.35rem;">
+          <span class="spin-ring"></span>
+          <span id="progressLabel">Checking your code securely…</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill indeterminate" id="progressFill"></div></div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-full btn-lg" id="decryptBtn" disabled style="margin-top:0.35rem;">
+        Verify &amp; unlock
+      </button>
+
+      <p id="statusText" class="text-dim mt-2" style="font-size:0.75rem;">
+        Decryption happens in your browser &middot; Paste all 6 digits anytime
+      </p>
     </div>
 
-    <div id="decryptError" class="hidden alert alert-error" role="alert" aria-live="assertive"></div>
+    <!-- Verified / Success State (Video 4!) -->
+    <div id="decryptSuccess" class="hidden">
+      <div class="otp-accepted-pill">
+        <span style="width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:0.75rem;font-weight:800;">&#10003;</span>
+        <span>Code accepted</span>
+        <span class="code-sp" id="acceptedCodeText"></span>
+      </div>
 
-    <div id="progressWrap" class="progress-wrap hidden">
-      <div class="progress-label"><span class="spin-ring"></span><span id="progressLabel">Verifying…</span></div>
-      <div class="progress-track"><div class="progress-fill indeterminate" id="progressFill"></div></div>
+      <p class="text-muted" style="font-size:0.78rem;display:flex;align-items:center;justify-content:center;gap:0.35rem;margin-bottom:1.15rem;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Protected by AES-256-GCM encryption
+      </p>
+
+      <!-- Decrypted text output for text shares -->
+      <div id="textOutputWrap" class="hidden" style="text-align:left;margin-bottom:1rem;">
+        <div class="flex-between mb-1">
+          <span class="form-label" style="margin:0;">Decrypted Message</span>
+          <button type="button" class="copy-pill" id="copyDecryptedTextBtn">Copy text</button>
+        </div>
+        <pre id="decryptedText" class="neu-inset" style="padding:0.9rem 1rem;font-family:var(--mono);font-size:0.84rem;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow-y:auto;margin:0;"></pre>
+      </div>
+
+      <a href="{% url 'shares:access' %}" class="btn btn-success btn-full btn-lg" id="unlockAnotherBtn">
+        Unlock another file &rarr;
+      </a>
     </div>
 
-    <button type="button" class="btn btn-primary btn-full btn-lg" id="decryptBtn" disabled style="margin-top:0.5rem;">
-      🔓 Access File
-    </button>
-
-    <div id="decryptSuccess" class="hidden mt-2">
-      <div class="alert alert-success">✅ File decrypted successfully! Your download should start automatically.</div>
-    </div>
-
-    <!-- Text output for text shares -->
-    <div id="textOutputWrap" class="hidden mt-2">
-      <pre id="decryptedText" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:0.75rem;color:var(--text);font-family:var(--mono);font-size:0.82rem;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow-y:auto;"></pre>
-    </div>
-
-    <p id="statusText" class="text-muted mt-1" style="font-size:0.72rem;text-align:center;">
-      Enter all 6 digits to proceed. Decryption happens in your browser.
-    </p>
   </div>
 </div>
 
 <script>
   const CSRF_TOKEN = "{{ csrf_token }}";
+  const PBKDF2_ITERS = {{ pbkdf2_iterations }};
 </script>
 {% endblock %}
 
 {% block extra_js %}
 <script defer src="{% static 'js/crypto.js' %}"></script>
-<script defer src="{% static 'js/decryptor.js' %}"></script>
+<script defer src="{% static 'js/decryptor.js' %}?v=2"></script>
 {% endblock %}

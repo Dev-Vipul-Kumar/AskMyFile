@@ -5,8 +5,8 @@
   <div class="auth-card glass-card card-glow fade-in" style="text-align:center;">
 
     {% if sent %}
-      <div style="font-size:2.5rem;margin-bottom:1rem;filter:drop-shadow(0 0 12px rgba(0,255,136,0.4));">✅</div>
-      <h1 style="font-size:1.5rem;color:var(--text);">Email Sent!</h1>
+      <div class="auth-symbol" style="color:var(--green);">&#10003;</div>
+      <h1 style="font-size:1.5rem;color:var(--text);">Email Sent</h1>
       <p style="color:var(--text-muted);margin-top:0.5rem;">
         A verification link has been sent to
         <strong style="color:var(--accent);">{{ user_obj.email }}</strong>.

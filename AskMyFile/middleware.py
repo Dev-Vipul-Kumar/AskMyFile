@@ -26,3 +26,19 @@ class DevCsrfMiddleware(CsrfViewMiddleware):
                 # falls through to the Referer / token check only.
                 request.META.pop("HTTP_ORIGIN", None)
         return super().process_view(request, callback, callback_args, callback_kwargs)
+
+
+class NoCacheHtmlMiddleware:
+    """Prevent browsers from serving stale cached HTML (and stale theme state)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        ctype = response.get("Content-Type", "")
+        if "text/html" in ctype:
+            response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response["Pragma"] = "no-cache"
+            response["Expires"] = "0"
+        return response

@@ -1,18 +1,47 @@
 {% extends "base.html" %}
 {% block title %}Link Unavailable – AskMyFile{% endblock %}
 {% block content %}
-<div class="auth-page">
-  <div class="auth-card glass-card card-glow fade-in" style="text-align:center;">
-    <div style="font-size:3.5rem;margin-bottom:1rem;filter:drop-shadow(0 0 12px rgba(255,68,68,0.4));" aria-hidden="true">
-      {% if reason == "expired" %}⏰{% elif reason == "revoked" %}🚫{% elif reason == "exhausted" %}📥{% else %}❓{% endif %}
+<div class="error-spotlight" id="errorSpotlight" aria-hidden="true"></div>
+<div class="error-void-page">
+  <div class="error-void-card">
+    <div class="neu-chrome">
+      <div class="neu-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="neu-chrome-pill">askmyfile &middot; share</div>
+      <div class="neu-chrome-spacer"></div>
     </div>
-    <h1 style="font-size:1.5rem;" class="gradient-text">
-      {% if reason == "expired" %}Share Expired{% elif reason == "revoked" %}Share Revoked{% elif reason == "exhausted" %}Downloads Exhausted{% else %}Not Found{% endif %}
-    </h1>
-    <p style="margin-top:0.75rem;color:var(--text-muted);">{{ message }}</p>
-    <a href="{% url 'shares:access' %}" class="btn btn-primary btn-lg" style="margin-top:1.5rem;">Try another code</a>
-    <br>
-    <a href="{% url 'core:landing' %}" class="btn btn-ghost btn-sm" style="margin-top:0.5rem;">Go home</a>
+    <div class="error-void-body">
+      <div class="error-digits" aria-label="Share unavailable">
+        <span>4</span>
+        <div class="error-orb" title="Drag me!">
+          <div class="error-orb-well">
+            <span class="error-eye"></span>
+            <span class="error-eye"></span>
+          </div>
+        </div>
+        <span>{% if reason == "expired" or reason == "revoked" or reason == "exhausted" %}0{% else %}4{% endif %}</span>
+      </div>
+
+      <h1 class="error-title">
+        {% if reason == "expired" %}Share Expired{% elif reason == "revoked" %}Share Revoked{% elif reason == "exhausted" %}Downloads Exhausted{% else %}Share Not Found{% endif %}
+      </h1>
+      <p class="error-desc">{{ message|default:"This link is no longer active." }}</p>
+
+      <div class="flex-center flex-wrap gap-1">
+        <a href="{% url 'shares:access' %}" class="error-home-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Try another code
+        </a>
+        <a href="{% url 'core:landing' %}" class="btn btn-ghost" style="border-radius:999px;padding:0.78rem 1.4rem;">Take me home</a>
+      </div>
+    </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.initErrorOrb) window.initErrorOrb(document);
+  });
+</script>
 {% endblock %}

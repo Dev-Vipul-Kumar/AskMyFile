@@ -136,3 +136,33 @@ def health(request):
 
     status = 200 if db_ok else 503
     return JsonResponse({"status": "ok" if db_ok else "degraded", "db": db_ok}, status=status)
+
+
+# ---------------------------------------------------------------------------
+# Custom Interactive Soft-Void Error Handlers (Video 3)
+# ---------------------------------------------------------------------------
+
+def _render_error(request, code: str, title: str, message: str, status: int):
+    return render(request, "errors/error.html", {
+        "error_code": code,
+        "error_left": code[0] if len(code) >= 1 else "",
+        "error_right": code[2] if len(code) >= 3 else "",
+        "error_title": title,
+        "error_message": message,
+    }, status=status)
+
+
+def error_400(request, exception=None):
+    return _render_error(request, "400", "That request felt off", "We couldn't understand that request. Please try again.", 400)
+
+
+def error_403(request, exception=None):
+    return _render_error(request, "403", "Restricted soft zone", "You don't have permission to access this page.", 403)
+
+
+def error_404(request, exception=None):
+    return _render_error(request, "404", "Lost in the soft void", "The page you're looking for drifted away.", 404)
+
+
+def error_500(request):
+    return _render_error(request, "500", "Something went sideways", "An unexpected server glitch happened. Please try again in a moment.", 500)

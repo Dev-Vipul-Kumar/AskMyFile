@@ -44,6 +44,7 @@ INSTALLED_APPS = [
 # ── Middleware ────────────────────────────────────────────────────────────────
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "AskMyFile.middleware.NoCacheHtmlMiddleware",    # never serve stale cached HTML/theme
     "whitenoise.middleware.WhiteNoiseMiddleware",   # serve static files in production
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

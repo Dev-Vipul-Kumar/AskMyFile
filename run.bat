@@ -10,7 +10,7 @@ echo  =========================================
 echo.
 
 echo [1/3] Running database migrations...
-py -3.15 manage.py migrate
+python manage.py migrate
 if errorlevel 1 (
     echo.
     echo  ERROR: Migration failed.
@@ -21,12 +21,12 @@ echo  Done.
 
 echo.
 echo [2/3] Seeding subscription plans...
-py -3.15 manage.py seed_plans
+python manage.py seed_plans
 echo  Done.
 
 echo.
 echo [3/3] Getting local IP...
-py -3.15 get_ip.py > "%TEMP%\ip.txt"
+python get_ip.py > "%TEMP%\ip.txt"
 set /p LOCAL_IP=<"%TEMP%\ip.txt"
 del "%TEMP%\ip.txt" >nul 2>&1
 
@@ -44,7 +44,7 @@ echo.
 echo  =========================================
 echo.
 
-py -3.15 manage.py runserver 0.0.0.0:8000
+python manage.py runserver 0.0.0.0:8000
 
 echo.
 echo  Server stopped.

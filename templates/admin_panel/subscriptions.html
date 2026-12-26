@@ -1,8 +1,7 @@
 {% extends "admin_panel/base_admin.html" %}
 {% block title %}Subscriptions{% endblock %}
-{% block page_title %}Subscriptions{% endblock %}
+{% block page_title %}Finance &amp; Subscriptions{% endblock %}
 {% block content %}
-
 <div class="admin-search">
   <a href="?filter=all"       class="filter-pill {% if filt == 'all' %}active{% endif %}">All</a>
   <a href="?filter=active"    class="filter-pill {% if filt == 'active' %}active{% endif %}">Active</a>
@@ -12,7 +11,7 @@
   <a href="?filter=refunded"  class="filter-pill {% if filt == 'refunded' %}active{% endif %}">Refunded</a>
 </div>
 
-<div class="admin-section" style="padding:0;">
+<div class="admin-section" style="padding:0;overflow:hidden;">
   <div class="admin-table-wrap">
     <table class="admin-table">
       <thead>
@@ -23,24 +22,24 @@
         <tr>
           <td><a href="{% url 'admin_panel:user_detail' sub.user.id %}" class="cell-email">{{ sub.user.email|truncatechars:28 }}</a></td>
           <td><strong>{{ sub.plan.name }}</strong></td>
-          <td><span class="status-badge status-{% if sub.status == 'active' %}active{% elif sub.status == 'cancelled' %}revoked{% elif sub.status == 'pending' %}exhausted{% else %}expired{% endif %}">{{ sub.status }}</span></td>
-          <td style="font-size:0.78rem;color:rgba(255,255,255,0.3);">{{ sub.period_end|date:"M d, Y"|default:"—" }}</td>
-          <td class="cell-mono" style="font-size:0.72rem;color:rgba(255,255,255,0.3);">{{ sub.provider_subscription_ref|truncatechars:20|default:"—" }}</td>
+          <td><span class="status-badge status-{{ sub.status }}">{{ sub.status }}</span></td>
+          <td class="cell-mono">{{ sub.period_end|date:"M d, Y"|default:"—" }}</td>
+          <td class="cell-mono">{{ sub.provider_subscription_ref|truncatechars:20|default:"—" }}</td>
           <td>
-            <form method="post" action="{% url 'admin_panel:update_subscription' sub.id %}" style="display:flex;gap:0.3rem;flex-wrap:wrap;">
+            <form method="post" action="{% url 'admin_panel:update_subscription' sub.id %}" style="display:flex;gap:0.35rem;flex-wrap:wrap;">
               {% csrf_token %}
               {% if sub.status != 'active' %}
-              <button name="action" value="activate" class="btn btn-ghost btn-sm" style="color:var(--admin-accent);border-color:rgba(0,255,136,0.2);">Activate</button>
+                <button name="action" value="activate" class="btn btn-success btn-sm">Activate</button>
               {% else %}
-              <button name="action" value="cancel" class="btn btn-danger btn-sm">Cancel</button>
+                <button name="action" value="cancel" class="btn btn-danger btn-sm">Cancel</button>
               {% endif %}
               <button name="action" value="delete" class="btn btn-ghost btn-sm"
-                      onclick="return confirm('Delete this subscription record?')">🗑</button>
+                      onclick="return confirm('Delete this subscription record?')">Delete</button>
             </form>
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" style="text-align:center;padding:2.5rem;color:rgba(255,255,255,0.25);">No subscriptions found.</td></tr>
+        <tr><td colspan="6" class="text-center text-muted" style="padding:2.5rem;">No subscriptions found.</td></tr>
         {% endfor %}
       </tbody>
     </table>

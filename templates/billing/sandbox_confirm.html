@@ -2,7 +2,7 @@
 {% block title %}Sandbox Payment – AskMyFile{% endblock %}
 {% block content %}
 <div class="auth-page">
-  <div class="auth-card card" style="max-width:480px;">
+  <div class="auth-card neu-card" style="max-width:480px;">
     <div style="text-align:center;margin-bottom:1.25rem;">
       <div style="font-size:2.5rem;" aria-hidden="true">🧪</div>
       <h1>Sandbox Payment</h1>
@@ -11,7 +11,7 @@
 
     {% if pending_subs %}
       {% for sub in pending_subs %}
-      <div class="card mb-2" style="background:var(--surface2);">
+      <div class="neu-inset mb-2" style="padding:1rem;">
         <div class="flex-between">
           <span><strong>{{ sub.plan.name }}</strong> – {{ sub.plan.price_display }}</span>
           <span class="text-muted" style="font-size:0.8rem;">{{ sub.plan.daily_share_limit }} shares/day</span>

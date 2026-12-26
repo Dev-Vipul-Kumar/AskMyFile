@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ error_code|default:"404" }} – {{ error_title|default:"Lost in the soft void" }} | AskMyFile{% endblock %}
+
+{% block content %}
+<div class="error-spotlight" id="errorSpotlight" aria-hidden="true"></div>
+<div class="error-void-page">
+  <div class="error-void-card">
+    <div class="neu-chrome">
+      <div class="neu-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="neu-chrome-pill">askmyfile{{ request.path|truncatechars:28 }}</div>
+      <div class="neu-chrome-spacer"></div>
+    </div>
+
+    <div class="error-void-body">
+      <div class="error-digits" aria-label="Error {{ error_code|default:'404' }}">
+        <span>{{ error_left|default:"4" }}</span>
+        <div class="error-orb" role="img" aria-label="Interactive bouncing eye orb — drag me!" title="Drag me!">
+          <div class="error-orb-well">
+            <span class="error-eye"></span>
+            <span class="error-eye"></span>
+          </div>
+        </div>
+        <span>{{ error_right|default:"4" }}</span>
+      </div>
+
+      <h1 class="error-title">{{ error_title|default:"Lost in the soft void" }}</h1>
+      <p class="error-desc">{{ error_message|default:"The page you're looking for drifted away." }}</p>
+
+      <a href="{% url 'core:landing' %}" class="error-home-btn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/>
+        </svg>
+        Take me home
+      </a>
+
+      <div class="error-drag-hint">
+        <a href="javascript:history.back()" style="color:var(--text-muted);font-weight:600;">Go back</a>
+        &middot; Try dragging the middle digit
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.initErrorOrb) window.initErrorOrb(document);
+  });
+</script>
+{% endblock %}

@@ -1,34 +1,27 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en">
+<html lang="en"{% if request.session.theme == 'dark' %} data-theme="dark"{% elif not request.session.theme and request.COOKIES.askmyfile_theme == 'dark' %} data-theme="dark"{% endif %}>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  {% include "scenery_preload.html" %}
-  <meta name="theme-color" content="#101639" />
+  <meta name="theme-color" content="{% if request.session.theme == 'dark' %}#141519{% else %}#EFEDE9{% endif %}" />
   <meta name="description" content="{% block meta_description %}AskMyFile – Share files securely with OTP-based access. No passwords, no accounts needed to receive.{% endblock %}" />
   <meta name="referrer" content="same-origin" />
   <title>{% block title %}AskMyFile – Secure File Sharing{% endblock %}</title>
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon.png' %}" />
   <link rel="icon" type="image/svg+xml" sizes="any" href="{% static 'favicon.svg' %}" />
-  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=6" />
+  <link rel="stylesheet" href="{% static 'css/neumorph.css' %}?v=4" />
+  <link rel="stylesheet" href="{% static 'css/motion.css' %}?v=3" />
   {% block extra_css %}{% endblock %}
-  <link rel="stylesheet" href="{% static 'css/liquid.css' %}?v=6" />
-  <script defer src="{% static 'js/liquid.js' %}?v=6"></script>
+  <script>window.ASKMY_CSRF = "{{ csrf_token }}";</script>
+  <script defer src="{% static 'js/symbiote.js' %}?v=3"></script>
+  <script defer src="{% static 'js/ui.js' %}?v=6"></script>
 </head>
 <body>
-{% include "scenery.html" %}
-<canvas id="lenses" aria-hidden="true"></canvas>
 
-<!-- ═══ Global Fullscreen Loader Overlay ═══ -->
+<!-- ═══ Global Soft UI Loader ═══ -->
 <div id="globalLoaderOverlay" aria-hidden="true" role="status">
-  <svg class="loader-svg" viewBox="0 0 240 240">
-    <circle class="loader-svg__ring loader-svg__ring--a" cx="120" cy="120" r="105" fill="none" stroke-width="20" stroke-dasharray="0 660" stroke-dashoffset="-330" stroke-linecap="round"></circle>
-    <circle class="loader-svg__ring loader-svg__ring--b" cx="120" cy="120" r="35" fill="none" stroke-width="20" stroke-dasharray="0 220" stroke-dashoffset="-110" stroke-linecap="round"></circle>
-    <circle class="loader-svg__ring loader-svg__ring--c" cx="120" cy="120" r="70" fill="none" stroke-width="20" stroke-dasharray="0 440" stroke-dashoffset="-220" stroke-linecap="round"></circle>
-    <circle class="loader-svg__ring loader-svg__ring--d" cx="120" cy="120" r="70" fill="none" stroke-width="20" stroke-dasharray="0 440" stroke-dashoffset="-220" stroke-linecap="round"></circle>
-  </svg>
+  <div class="neu-loader-card"><span class="spin-ring"></span></div>
 </div>
-
 
 <div class="page-wrapper">
 
@@ -37,24 +30,30 @@
     <div class="navbar-inner">
 
       <a class="navbar-brand" href="{% url 'core:landing' %}" aria-label="AskMyFile home">
-        <span class="brand-icon" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-          <path d="M3 10Q3 6 7 6H13L17 10H25Q29 10 29 14V22Q29 26 25 26H7Q3 26 3 22Z" fill="#98dcff"/>
-          <path d="M3 15Q3 12 6 12H26Q30 12 29 16L28 23Q27 26 24 26H8Q5 26 4 23Z" fill="#477bff" stroke="white" stroke-opacity=".6"/>
-          <path d="M16 23V15M13 18L16 15L19 18" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg></span>
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            <path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/>
+          </svg>
+        </span>
         <span class="brand-name">Ask<span>My</span>File</span>
       </a>
 
       <button class="navbar-toggle" id="navToggle"
               aria-expanded="false" aria-controls="navLinks" aria-label="Toggle navigation">
-        ☰
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
       </button>
 
       <ul class="navbar-links" id="navLinks" role="list">
         <li><a href="{% url 'core:landing' %}">Home</a></li>
         <li><a href="{% url 'shares:access' %}">Receive File</a></li>
+        <li><a href="{% url 'billing:plans' %}">Plans</a></li>
         {% if user.is_authenticated and user.is_fully_verified %}
-          <li><a href="{% url 'billing:plans' %}">Plans</a></li>
+          <li><a href="{% url 'shares:list' %}">My Shares</a></li>
+          <li><a href="{% url 'accounts:profile' %}">Profile</a></li>
+          {% if user.is_staff %}
+          <li><a href="{% url 'admin_panel:dashboard' %}">Admin</a></li>
+          {% endif %}
           <li>
             <form method="post" action="{% url 'accounts:logout' %}" style="display:inline;">
               {% csrf_token %}
@@ -62,24 +61,23 @@
             </form>
           </li>
         {% else %}
-          <li><a href="{% url 'billing:plans' %}">Plans</a></li>
-          <li><a href="{% url 'accounts:login' %}" class="btn btn-ghost btn-sm">Sign In</a></li>
-          <li><a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">Register</a></li>
+          <li><a href="{% url 'accounts:login' %}" class="btn btn-ghost btn-sm">Sign in</a></li>
+          <li><a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">Sign up</a></li>
         {% endif %}
       </ul>
     </div>
   </nav>
 
-  <!-- ═══ Flash messages — auto-dismiss after 3.5 s ═══ -->
+  <!-- ═══ Flash messages ═══ -->
   {% if messages %}
   <div id="toast-container" role="alert" aria-live="polite">
     {% for message in messages %}
     <div class="toast toast-{{ message.tags|default:'info' }}">
-      <span class="toast-icon">
-        {% if 'success' in message.tags %}✅
-        {% elif 'error' in message.tags %}⚠️
-        {% elif 'warning' in message.tags %}⚠
-        {% else %}ℹ️
+      <span class="toast-icon" aria-hidden="true">
+        {% if 'success' in message.tags %}✓
+        {% elif 'error' in message.tags %}!
+        {% elif 'warning' in message.tags %}▲
+        {% else %}i
         {% endif %}
       </span>
       <span class="toast-text">{{ message }}</span>
@@ -97,14 +95,14 @@
   <!-- ═══ Footer ═══ -->
   <footer>
     <div class="container">
-      <p style="margin-bottom:0.25rem;">
+      <p style="margin-bottom:0.28rem;">
         &copy; 2026 AskMyFile &mdash;
         <a href="{% url 'core:privacy' %}">Privacy</a> &middot;
         <a href="{% url 'core:terms' %}">Terms</a> &middot;
         <a href="{% url 'core:help' %}">Help</a>
       </p>
-      <p style="font-size:0.68rem;color:var(--text-dim);">
-        Files are encrypted in your browser · Server stores only ciphertext · OTP never stored in plaintext
+      <p style="font-size:0.74rem;color:var(--text-dim);">
+        Files are encrypted in your browser &middot; Server stores only ciphertext &middot; Unique OTP per file
       </p>
     </div>
   </footer>
@@ -112,118 +110,78 @@
 </div>
 
 <script>
-  /* ── Navbar toggle ── */
   const _t = document.getElementById('navToggle');
   const _l = document.getElementById('navLinks');
+  const _nav = document.querySelector('.navbar');
   if (_t && _l) {
     _t.addEventListener('click', () => {
       const open = _l.classList.toggle('open');
       _t.setAttribute('aria-expanded', open);
     });
+    document.addEventListener('click', (e) => {
+      if (_nav && !_nav.contains(e.target)) {
+        _l.classList.remove('open');
+        _t.setAttribute('aria-expanded', 'false');
+      }
+    });
   }
 
-  /* ── Toast auto-dismiss ── */
   (function () {
-    const AUTO_MS  = 3500;
-    const FADE_MS  = 300;
-
+    const AUTO_MS = 3800;
     function dismissToast(toast) {
       if (toast._dismissed) return;
       toast._dismissed = true;
       toast.classList.add('toast-out');
-      setTimeout(() => toast.remove(), FADE_MS);
+      setTimeout(() => toast.remove(), 260);
     }
-
     document.querySelectorAll('.toast').forEach((toast, i) => {
-      const delay = AUTO_MS + i * 300;
-      const timer = setTimeout(() => dismissToast(toast), delay);
-
+      let timer = setTimeout(() => dismissToast(toast), AUTO_MS + i * 280);
       const btn = toast.querySelector('.toast-close');
-      if (btn) {
-        btn.addEventListener('click', () => {
-          clearTimeout(timer);
-          dismissToast(toast);
-        });
-      }
-
-      toast.addEventListener('mouseenter', () => {
-        clearTimeout(timer);
-      });
-      toast.addEventListener('mouseleave', () => {
-        const newTimer = setTimeout(() => dismissToast(toast), AUTO_MS);
-        toast._resumeTimer = newTimer;
-      });
+      if (btn) btn.addEventListener('click', () => { clearTimeout(timer); dismissToast(toast); });
+      toast.addEventListener('mouseenter', () => clearTimeout(timer));
+      toast.addEventListener('mouseleave', () => { timer = setTimeout(() => dismissToast(toast), 2400); });
     });
   })();
 
-  /* ── Scroll-reveal ── */
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(entries => {
       entries.forEach((e, i) => {
         if (e.isIntersecting) {
-          const delay = parseInt(e.target.dataset.delay || 0);
-          setTimeout(() => e.target.classList.add('in-view'), delay * 30);
+          setTimeout(() => e.target.classList.add('in-view'), (i % 5) * 50);
           io.unobserve(e.target);
         }
       });
-    }, { threshold: 0, rootMargin: '0px 0px 80px 0px' });
-    document.querySelectorAll('[data-animate]').forEach((el, i) => {
-      el.dataset.delay = i % 6;
-      io.observe(el);
-    });
+    }, { threshold: 0, rootMargin: '0px 0px 60px 0px' });
+    document.querySelectorAll('[data-animate]').forEach(el => io.observe(el));
   } else {
     document.querySelectorAll('[data-animate]').forEach(el => el.classList.add('in-view'));
   }
 
-  /* ── Navbar scroll shadow ── */
-  const _nav = document.querySelector('.navbar');
   if (_nav) {
     window.addEventListener('scroll', () => {
-      _nav.classList.toggle('scrolled', window.scrollY > 10);
+      _nav.classList.toggle('scrolled', window.scrollY > 8);
     }, { passive: true });
   }
 
-  /* ── Close mobile nav on outside click ── */
-  const _t2 = document.getElementById('navToggle');
-  const _l2 = document.getElementById('navLinks');
-  if (_t2 && _l2 && _nav) {
-    document.addEventListener('click', (e) => {
-      if (!_nav.contains(e.target)) {
-        _l2.classList.remove('open');
-        _t2.setAttribute('aria-expanded', 'false');
-      }
-    });
-  }
-</script>
-
-<script>
-  /* ── Global Loader API ── */
   (function () {
     const overlay = document.getElementById('globalLoaderOverlay');
-
     window.AskMyLoader = {
-      show: function () {
+      show() {
         if (!overlay) return;
         overlay.classList.add('active');
         overlay.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
       },
-      hide: function () {
+      hide() {
         if (!overlay) return;
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
       }
     };
-
-    /* Auto-show loader on form submissions */
     document.addEventListener('submit', function (e) {
       const form = e.target;
       if (!form || form.hasAttribute('data-no-loader')) return;
-      const btn = form.querySelector('button[type="submit"]');
-      if (btn && (btn.classList.contains('btn-sm') || btn.classList.contains('toast-close'))) return;
       if (form.closest('#uploadArea') || form.closest('#decryptArea')) return;
-      AskMyLoader.show();
+      window.AskMyLoader.show();
     });
   })();
 </script>
