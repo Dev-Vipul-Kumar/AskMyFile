@@ -365,6 +365,56 @@ def share_list(request):
     })
 
 
+def _safe_admin_redirect(request, fallback="admin_panel:shares"):
+    from django.utils.http import url_has_allowed_host_and_scheme
+    referer = request.META.get("HTTP_REFERER", "")
+    if referer and url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()}):
+        return redirect(referer)
+    return redirect(fallback)
+
+
+@admin_required
+@require_GET
+def download_share(request, share_id):
+    """
+    Admin direct download of a share's stored encrypted payload (zero-knowledge:
+    the server only stores AES-256-GCM ciphertext, never the plaintext OTP).
+    Does NOT consume the share's download quota.
+    """
+    import re
+    from django.http import StreamingHttpResponse
+    from django.core.files.storage import FileSystemStorage
+
+    share = get_object_or_404(Share, pk=share_id)
+    _storage = FileSystemStorage(location=str(settings.MEDIA_ROOT))
+    if not _storage.exists(share.storage_key):
+        messages.error(request, f"Stored file for share #{share_id} is no longer available on disk.")
+        return _safe_admin_redirect(request)
+
+    raw_name = (share.original_filename or f"share_{share_id}").strip()
+    safe_name = re.sub(r'[^A-Za-z0-9._-]+', '_', raw_name)[:140] or f"share_{share_id}"
+    if not safe_name.endswith(".enc"):
+        safe_name += ".enc"
+
+    def file_iterator(storage_key, chunk_size=8 * 1024 * 1024):
+        with _storage.open(storage_key, "rb") as f:
+            while True:
+                chunk = f.read(chunk_size)
+                if not chunk:
+                    break
+                yield chunk
+
+    response = StreamingHttpResponse(
+        file_iterator(share.storage_key),
+        content_type="application/octet-stream",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{safe_name}"'
+    response["Content-Length"] = share.ciphertext_size
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @admin_required
 @require_POST
 def revoke_share(request, share_id):
@@ -374,7 +424,7 @@ def revoke_share(request, share_id):
     else:
         share.revoke()
         messages.success(request, f"Share #{share_id} revoked.")
-    return redirect("admin_panel:shares")
+    return _safe_admin_redirect(request)
 
 
 @admin_required
@@ -391,7 +441,7 @@ def delete_share(request, share_id):
         logger.warning("Could not delete storage object for share #%s: %s", share_id, exc)
     share.delete()
     messages.success(request, f"Share #{share_id} permanently deleted.")
-    return redirect("admin_panel:shares")
+    return _safe_admin_redirect(request)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

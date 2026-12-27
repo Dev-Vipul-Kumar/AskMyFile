@@ -91,7 +91,7 @@
       {% if shares %}
       <div class="admin-table-wrap">
         <table class="admin-table">
-          <thead><tr><th>Filename</th><th>Type</th><th>Size</th><th>Status</th><th>Created</th><th></th></tr></thead>
+          <thead><tr><th>Filename</th><th>Type</th><th>Size</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
           <tbody>
             {% for s in shares %}
             <tr>
@@ -101,12 +101,21 @@
               <td><span class="status-badge status-{{ s.status }}">{{ s.status }}</span></td>
               <td class="cell-mono">{{ s.created_at|date:"M d, H:i" }}</td>
               <td>
-                {% if s.status == 'active' %}
-                <form method="post" action="{% url 'admin_panel:revoke_share' s.id %}">
-                  {% csrf_token %}
-                  <button class="btn btn-danger btn-sm">Revoke</button>
-                </form>
-                {% endif %}
+                <div style="display:flex;gap:0.35rem;align-items:center;">
+                  <a href="{% url 'admin_panel:download_share' s.id %}" class="btn btn-outline-cyan btn-sm"
+                     title="Download stored encrypted payload (.enc)" data-no-loader>Download</a>
+                  {% if s.status == 'active' %}
+                  <form method="post" action="{% url 'admin_panel:revoke_share' s.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--amber);">Revoke</button>
+                  </form>
+                  {% endif %}
+                  <form method="post" action="{% url 'admin_panel:delete_share' s.id %}"
+                        onsubmit="return confirm('Permanently delete share #{{ s.id }} and its stored file?')">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                  </form>
+                </div>
               </td>
             </tr>
             {% endfor %}
