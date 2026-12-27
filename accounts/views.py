@@ -70,6 +70,8 @@ def _send_verification_email(request, user: User) -> tuple[bool, str]:
 @require_http_methods(["GET", "POST"])
 def register(request):
     if request.user.is_authenticated:
+        if request.user.is_staff:
+            return redirect("/admin-panel/")
         return redirect(settings.LOGIN_REDIRECT_URL)
 
     register_form = RegistrationForm(request.POST or None)
@@ -194,6 +196,8 @@ def resend_email_verification(request):
 @require_http_methods(["GET", "POST"])
 def user_login(request):
     if request.user.is_authenticated and request.user.is_fully_verified:
+        if request.user.is_staff:
+            return redirect("/admin-panel/")
         return redirect(settings.LOGIN_REDIRECT_URL)
 
     login_form = LoginForm(request, request.POST or None)
@@ -228,6 +232,8 @@ def user_login(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def profile(request):
+    if request.user.is_staff:
+        return redirect("admin_panel:profile")
     from shares.models import Share
     from shares.services import get_daily_limit, get_quota_remaining
 

@@ -383,6 +383,8 @@ def send_otp_email(request):
 @require_http_methods(["GET", "POST"])
 def share_access(request):
     if request.method == "GET":
+        if request.user.is_authenticated and getattr(request.user, "is_staff", False):
+            return redirect("admin_panel:admin_share")
         return render(request, "shares/share_access.html", {
             "pbkdf2_iterations": settings.PBKDF2_ITERATIONS,
         })
@@ -485,6 +487,8 @@ def revoke_share(request, share_id: int):
 @login_required
 @require_GET
 def share_list(request):
+    if getattr(request.user, "is_staff", False):
+        return redirect("admin_panel:shares")
     shares = Share.objects.filter(owner_user=request.user).order_by("-created_at")[:50]
     return render(request, "shares/share_list.html", {"shares": shares})
 

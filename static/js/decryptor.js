@@ -145,31 +145,50 @@
     }
   }
 
+  function fmtBytes(bytes) {
+    if (!bytes || bytes < 1024) return (bytes || 0) + " B";
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+    if (bytes < 1073741824) return (bytes / 1048576).toFixed(2) + " MB";
+    return (bytes / 1073741824).toFixed(2) + " GB";
+  }
+
   async function downloadChunked(url, totalSize) {
     const response = await fetch(url, { method: "GET" });
     if (!response.ok) return { ok: false, status: response.status };
-    if (!totalSize || totalSize < 50 * 1024 * 1024 || !response.body) {
+
+    const headerLen = parseInt(response.headers.get("Content-Length") || "0", 10);
+    const expected = totalSize || headerLen || 0;
+
+    if (!response.body) {
+      setProgressPct("Downloading…", 65);
       const buf = await response.arrayBuffer();
+      setProgressPct(`Downloaded ${fmtBytes(buf.byteLength)} (100%)`, 100);
       return { ok: true, data: new Uint8Array(buf) };
     }
+
     const reader = response.body.getReader();
-    const result = new Uint8Array(totalSize);
+    const chunks = [];
     let received = 0;
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (received + value.length > totalSize) {
-        const grown = new Uint8Array(received + value.length + 1024 * 1024);
-        grown.set(result.subarray(0, received));
-        grown.set(value, received);
-        received += value.length;
-        return { ok: true, data: grown.subarray(0, received) };
-      }
-      result.set(value, received);
+      chunks.push(value);
       received += value.length;
-      setProgressPct(`Downloading… ${Math.round((received / totalSize) * 100)}%`, Math.round((received / totalSize) * 100));
+      if (expected > 0) {
+        const pct = Math.min(100, Math.round((received / expected) * 100));
+        setProgressPct(`Downloading… ${pct}% (${fmtBytes(received)} / ${fmtBytes(expected)})`, pct);
+      } else {
+        setProgress(`Downloading… ${fmtBytes(received)}`);
+      }
     }
-    return { ok: true, data: result.subarray(0, received) };
+    const merged = new Uint8Array(received);
+    let offset = 0;
+    for (const ch of chunks) {
+      merged.set(ch, offset);
+      offset += ch.length;
+    }
+    setProgressPct(`Downloaded ${fmtBytes(received)} (100%)`, 100);
+    return { ok: true, data: merged };
   }
 
   checkReady();

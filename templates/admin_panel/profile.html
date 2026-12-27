@@ -1,0 +1,106 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block title %}Profile &amp; Appearance{% endblock %}
+{% block page_title %}Admin Profile &amp; Appearance{% endblock %}
+
+{% block content %}
+<div class="admin-user-grid">
+
+  <!-- Left: Admin Account Summary -->
+  <div class="admin-section" style="text-align:center;padding:1.75rem;">
+    <div class="profile-avatar-lg">{{ profile_user.full_name|first|upper }}</div>
+    <h2 style="font-size:1.2rem;">{{ profile_user.full_name }}</h2>
+    <p class="text-muted" style="font-size:0.84rem;margin-top:0.2rem;word-break:break-word;">{{ profile_user.email }}</p>
+
+    <div class="flex-center flex-wrap gap-1 mt-2">
+      <span class="chip-ok">Super Admin</span>
+      <span class="status-badge status-active">Unlimited</span>
+    </div>
+
+    <div class="neu-inset" style="padding:0.95rem 1rem;margin-top:1.25rem;text-align:left;">
+      <div class="flex-between" style="font-size:0.78rem;color:var(--text-muted);">
+        <span>Your Shares</span>
+        <strong style="color:var(--text);font-family:var(--mono);">{{ total_shares }}</strong>
+      </div>
+      <div class="flex-between mt-1" style="font-size:0.78rem;color:var(--text-muted);">
+        <span>Active Shares</span>
+        <strong style="color:var(--green);font-family:var(--mono);">{{ active_shares }}</strong>
+      </div>
+    </div>
+
+    <p class="text-dim mt-2" style="font-size:0.74rem;">Member since {{ profile_user.created_at|date:"M d, Y" }}</p>
+  </div>
+
+  <!-- Right: Appearance + Account Details -->
+  <div style="display:flex;flex-direction:column;gap:1.15rem;">
+
+    <!-- Appearance Settings (Lunar Eclipse Dark Mode Toggle + Symbiote transition!) -->
+    <div class="admin-section" style="margin-bottom:0;">
+      <div class="admin-section-header" style="margin-bottom:0.35rem;">
+        <span class="admin-section-title">Appearance</span>
+      </div>
+      <p class="text-muted" style="font-size:0.84rem;margin-bottom:1.1rem;">Switch between soft daylight and obsidian dark mode across the admin panel.</p>
+
+      <div class="profile-setting-row">
+        <div>
+          <div style="font-weight:700;font-size:0.94rem;">Theme Mode</div>
+          <div class="text-muted" style="font-size:0.78rem;" id="themeModeDesc">{% if request.session.theme == 'dark' %}Dark — Obsidian matte surface{% else %}Light — Warm tactile surface{% endif %}</div>
+        </div>
+
+        <button type="button" class="lunar-switch" id="profileThemeSwitch"
+                data-theme-toggle role="switch" aria-checked="{% if request.session.theme == 'dark' %}true{% else %}false{% endif %}" aria-label="Toggle dark mode">
+          <span class="lunar-switch-label dark-lbl">Dark</span>
+          <span class="lunar-switch-thumb" aria-hidden="true">
+            <svg id="themeSunIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"{% if request.session.theme == 'dark' %} style="display:none;"{% endif %}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="themeMoonIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"{% if request.session.theme != 'dark' %} style="display:none;"{% endif %}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+          <span class="lunar-switch-label light-lbl">Light</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Edit Display Name -->
+    <div class="admin-section" style="margin-bottom:0;">
+      <div class="admin-section-header" style="margin-bottom:0.35rem;">
+        <span class="admin-section-title">Account Details</span>
+      </div>
+      <p class="text-muted" style="font-size:0.84rem;margin-bottom:1.1rem;">Update your admin display name shown in the dashboard greeting.</p>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="display_name">Display Name</label>
+          <input type="text" id="display_name" name="display_name" class="form-input"
+                 value="{{ profile_user.display_name }}" placeholder="Admin display name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-input" value="{{ profile_user.email }}" disabled style="opacity:0.65;cursor:not-allowed;" />
+        </div>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const sw   = document.getElementById('profileThemeSwitch');
+  const desc = document.getElementById('themeModeDesc');
+  const sun  = document.getElementById('themeSunIcon');
+  const moon = document.getElementById('themeMoonIcon');
+
+  function syncThemeUI(theme) {
+    const isDark = theme === 'dark';
+    if (sw) sw.setAttribute('aria-checked', String(isDark));
+    if (desc) desc.textContent = isDark ? 'Dark — Obsidian matte surface' : 'Light — Warm tactile surface';
+    if (sun)  sun.style.display  = isDark ? 'none' : '';
+    if (moon) moon.style.display = isDark ? '' : 'none';
+  }
+  syncThemeUI(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  document.addEventListener('askmyfile:theme', (e) => syncThemeUI(e.detail.theme));
+})();
+</script>
+{% endblock %}

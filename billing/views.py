@@ -46,6 +46,8 @@ def _razorpay_client():
 
 @require_GET
 def plans_view(request):
+    if request.user.is_authenticated and getattr(request.user, "is_staff", False):
+        return redirect("admin_panel:plans")
     plans = Plan.objects.filter(active=True).order_by("sort_order")
     user_subscription = None
     if request.user.is_authenticated:

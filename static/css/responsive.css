@@ -22,6 +22,51 @@ main, section, .admin-main, .admin-content, .neu-card, .admin-section, .upload-s
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
+  width: 100%;
+  max-width: 100%;
+}
+.admin-split-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-split-grid .upload-shell,
+.admin-split-grid .otp-card {
+  width: 100%;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.admin-split-grid .file-queue {
+  max-height: 440px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 4px 12px 2px;
+  scrollbar-width: thin;
+}
+.admin-split-grid .file-queue .file-q-card:first-child .share-bloom-menu {
+  bottom: auto;
+  top: calc(100% + 8px);
+  transform-origin: top right;
+}
+.admin-split-grid .file-q-card,
+.admin-split-grid .file-q-top,
+.admin-split-grid .file-q-meta,
+.admin-split-grid .file-q-otp-row {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-split-grid .file-q-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+@media (min-width: 1221px) {
+  .admin-split-grid #receiveArea {
+    position: sticky;
+    top: 86px;
+  }
 }
 .admin-user-grid {
   display: grid;

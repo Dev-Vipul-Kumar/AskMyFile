@@ -449,6 +449,27 @@ def admin_share_page(request):
     })
 
 
+@admin_required
+@require_http_methods(["GET", "POST"])
+def admin_profile(request):
+    """Admin profile & Appearance (dark/light mode toggle inside Admin Panel)."""
+    user = request.user
+    if request.method == "POST":
+        display_name = request.POST.get("display_name", "").strip()[:150]
+        user.display_name = display_name
+        user.save(update_fields=["display_name", "updated_at"])
+        messages.success(request, "Admin profile updated.")
+        return redirect("admin_panel:profile")
+
+    total_shares = Share.objects.filter(owner_user=user).count()
+    active_shares = Share.objects.filter(owner_user=user, status=Share.STATUS_ACTIVE).count()
+    return render(request, "admin_panel/profile.html", {
+        "profile_user": user,
+        "total_shares": total_shares,
+        "active_shares": active_shares,
+    })
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Plans management
 # ─────────────────────────────────────────────────────────────────────────────

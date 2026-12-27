@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{% static 'css/neumorph.css' %}?v=4" />
   <link rel="stylesheet" href="{% static 'css/admin_neu.css' %}?v=4" />
   <link rel="stylesheet" href="{% static 'css/motion.css' %}?v=3" />
-  <link rel="stylesheet" href="{% static 'css/responsive.css' %}?v=1" />
+  <link rel="stylesheet" href="{% static 'css/responsive.css' %}?v=2" />
   <script>window.ASKMY_CSRF = "{{ csrf_token }}";</script>
   <script defer src="{% static 'js/symbiote.js' %}?v=3"></script>
   <script defer src="{% static 'js/ui.js' %}?v=6"></script>
@@ -86,7 +86,8 @@
       </a>
 
       <div class="sidebar-section">System</div>
-      <a href="{% url 'accounts:profile' %}" class="sidebar-link">
+      <a href="{% url 'admin_panel:profile' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         Appearance &amp; Profile
       </a>
@@ -97,20 +98,17 @@
     </nav>
 
     <div class="sidebar-footer">
-      <a href="{% url 'accounts:profile' %}" class="sidebar-user">
+      <a href="{% url 'admin_panel:profile' %}" class="sidebar-user">
         <div class="sidebar-avatar">{{ request.user.full_name|first|upper }}</div>
         <div style="min-width:0;">
           <div class="sidebar-user-name">{{ request.user.full_name }}</div>
           <div class="sidebar-user-email">Super admin</div>
         </div>
       </a>
-      <div style="display:flex;gap:0.45rem;">
-        <a href="/" class="btn btn-ghost btn-sm" style="flex:1;">Site</a>
-        <form method="post" action="{% url 'accounts:logout' %}" style="flex:1;">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-danger btn-sm" style="width:100%;">Sign Out</button>
-        </form>
-      </div>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm btn-full">Sign Out</button>
+      </form>
     </div>
   </aside>
 

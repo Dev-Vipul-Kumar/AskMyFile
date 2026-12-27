@@ -18,5 +18,6 @@ urlpatterns = [
     path("plans/",                        views.plans_manage,        name="plans"),
     path("quota/",                        views.quota_manage,        name="quota"),
     path("share/",                        views.admin_share_page,    name="admin_share"),
+    path("profile/",                      views.admin_profile,       name="profile"),
     path("api/stats/",                    views.stats_api,           name="stats_api"),
 ]

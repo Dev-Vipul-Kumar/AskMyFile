@@ -5,7 +5,7 @@ Landing page, authenticated home, static pages, health check.
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
 
 from shares.models import Share
@@ -20,9 +20,11 @@ from shares.services import get_daily_limit, get_quota_remaining
 def landing(request):
     """
     Public landing page.
-    If the user is already authenticated and verified, show a simplified
-    landing that links to the Home page rather than the upload panel.
+    Admins are always routed strictly to the Admin Panel.
+    Verified normal users see the authenticated Home page.
     """
+    if request.user.is_authenticated and getattr(request.user, "is_staff", False):
+        return redirect("/admin-panel/")
     if request.user.is_authenticated and getattr(request.user, "is_fully_verified", False):
         return home(request)
 
@@ -44,11 +46,12 @@ def home(request):
     """
     Protected home page — mirrors the landing page structure with added
     account, plan, quota, and recent-share information.
-    Redirects to verify flow if not fully verified.
+    Admins are always routed strictly to the Admin Panel.
     """
     user = request.user
+    if getattr(user, "is_staff", False):
+        return redirect("/admin-panel/")
     if not user.is_fully_verified:
-        from django.shortcuts import redirect
         from django.contrib import messages
         messages.warning(request, "Please complete account verification to access your home page.")
         return redirect("accounts:resend_email_verification")
